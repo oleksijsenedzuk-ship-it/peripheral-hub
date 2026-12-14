@@ -35,9 +35,14 @@ const KNOWN_USB_DEVICES: Record<string, KnownUsbDevice> = {
     category: "microphone",
   },
   "0C45:8508": {
-    displayName: "SPC Gear keyboard — exact model unconfirmed",
+    displayName: "SPC Gear GK540 Magna Kailh Red RGB (SPG021)",
     manufacturerName: "SPC Gear",
     category: "keyboard",
+  },
+  "1D57:212C": {
+    displayName: "Attack Shark G3 Pro — wired USB",
+    manufacturerName: "Attack Shark",
+    category: "mouse",
   },
 };
 
