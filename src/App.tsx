@@ -185,6 +185,34 @@ export default function App() {
     }
   }, [selectedKey, lightingActive, isQuadCastSController, viewMode]);
 
+  useEffect(() => {
+    if (!lightingActive) return;
+
+    let disposed = false;
+    const pollStatus = async () => {
+      try {
+        const status = await invoke<{ active: boolean; lastError: string | null }>(
+          "get_quadcast_s_rgb_preview_status",
+        );
+        if (!disposed && !status.active) {
+          setLightingActive(false);
+          setLightingMessage(status.lastError ?? "RGB preview был остановлен.");
+        }
+      } catch (reason) {
+        if (!disposed) {
+          setLightingMessage(reason instanceof Error ? reason.message : String(reason));
+        }
+      }
+    };
+
+    void pollStatus();
+    const timer = window.setInterval(() => { void pollStatus(); }, 900);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
+  }, [lightingActive]);
+
   const candidateCount = DEVICE_CARTRIDGES.filter(
     (cartridge) => cartridge.identification.status === "candidate",
   ).length;
@@ -315,6 +343,24 @@ export default function App() {
             </>}
           </div>
           <div className="notice-row"><ShieldCheck size={16} /><span>{selected.cartridge ? `${selected.cartridge.identification.notes} ${selected.cartridge.protocol.notes}` : "Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются. HID-интерфейсы с одинаковыми USB ID и названиями объединяются; различение двух одинаковых физических устройств добавим отдельно."}</span></div>
+          {selected.vendor_id === 0x1D57 && (selected.product_id === 0x212C || selected.product_id === 0xFA60) && <div className="control-panel control-panel-pending">
+            <div className="control-panel-heading">
+              <div><div className="eyebrow">МОДУЛЬ МЫШИ</div><h3>Attack Shark G3 Pro</h3></div>
+              <span className="control-state">PROTOCOL UNTESTED</span>
+            </div>
+            <p className="control-description">Устройство обнаружено. Для G3 Pro найдено описание BK family B: DPI stages и polling rate. Но открытый configurator помечает эту модель как untested; перед отправкой настроек нужно сверить данные с твоей версией фирменного ПО и проверить точную ревизию.</p>
+            <div className="device-meta"><span>DPI stages · заблокировано</span><span>Polling rate · заблокировано</span><span>Кнопки · заблокировано</span><span>RGB док-станции · неизвестно</span></div>
+            <p className="control-footnote">Кабельный PID 1D57:212C и приёмник 1D57:FA60 подтверждены отдельными инвентаризациями. PID приёмника общий для семейства Attack Shark. Команды управления пока не отправляются.</p>
+          </div>}
+          {selected.vendor_id === 0x0C45 && selected.product_id === 0x8508 && <div className="control-panel control-panel-pending">
+            <div className="control-panel-heading">
+              <div><div className="eyebrow">МОДУЛЬ КЛАВИАТУРЫ</div><h3>SPC Gear GK540 Magna SPG021</h3></div>
+              <span className="control-state">PROTOCOL UNKNOWN</span>
+            </div>
+            <p className="control-description">Устройство обнаружено и модель подтверждена. По спецификации клавиатура поддерживает RGB-подсветку, эффекты и профили, но USB-протокол управления Peripheral Hub ещё не исследован.</p>
+            <div className="device-meta"><span>RGB подсветка · заблокировано</span><span>Эффекты · заблокировано</span><span>Профили · заблокировано</span><span>Макросы · заблокировано</span></div>
+            <p className="control-footnote">Сначала сверяем версии твоего установленного GK540 Keyboard software. Никаких неизвестных Fn-комбинаций, Output Reports или Feature Reports программа не отправляет.</p>
+          </div>}
           {isQuadCastSController && <div className="control-panel">
             <div className="control-panel-heading">
               <div><div className="eyebrow">ЭКСПЕРИМЕНТАЛЬНЫЙ АДАПТЕР</div><h3>Подсветка HyperX QuadCast S</h3></div>
