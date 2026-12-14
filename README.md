@@ -2,6 +2,8 @@
 
 **An open-source, lightweight control center for gaming peripherals.**
 
+**Initial MVP scope:** gaming mice, keyboards, and microphones. Headsets and racing wheels are deferred to later releases and currently appear under “Other devices”.
+
 Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The current MVP focuses on safe HID discovery and the device-catalog foundation. It does **not** send configuration packets yet: device protocols must be reverse-engineered and hardware-verified before write operations are enabled.
 
 ## Current status

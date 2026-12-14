@@ -14,8 +14,6 @@ const filters: { id: Category; label: string; icon: typeof Cpu }[] = [
   { id: "mouse", label: "Мыши", icon: Mouse },
   { id: "keyboard", label: "Клавиатуры", icon: Keyboard },
   { id: "microphone", label: "Микрофоны", icon: Mic },
-  { id: "headset", label: "Наушники", icon: AudioLines },
-  { id: "wheel", label: "Игровые рули", icon: Gamepad2 },
   { id: "other", label: "Другие устройства", icon: Usb },
 ];
 

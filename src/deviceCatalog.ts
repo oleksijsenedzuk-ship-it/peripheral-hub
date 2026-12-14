@@ -16,8 +16,6 @@ function classify(device: HidDevice): Category {
   if (/quadcast|microphone|mic\b/.test(text)) return "microphone";
   if (/keyboard|keypad|spc gear/.test(text)) return "keyboard";
   if (/mouse|attack shark|logitech|razer|steelseries/.test(text)) return "mouse";
-  if (/headset|headphone|audio|hyperx/.test(text)) return "headset";
-  if (/wheel|racing|thrustmaster|fanatec|logitech g29/.test(text)) return "wheel";
   return "other";
 }
 
