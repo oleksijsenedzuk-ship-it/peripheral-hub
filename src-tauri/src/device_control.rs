@@ -47,6 +47,9 @@ pub enum LightingEffect {
     Breathing,
     Spectrum,
     Wave,
+    TwinPulse,
+    Aurora,
+    Ember,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -388,6 +391,34 @@ fn apply_lighting_effect(config: LightingConfig, elapsed: Duration) -> ColorPair
                 lower: blend_color(config.colors.lower, config.colors.upper, mix),
             }
         }
+        LightingEffect::TwinPulse => {
+            let phase = std::f32::consts::TAU * seconds * 0.28 * speed;
+            let upper_wave = 0.5 - 0.5 * phase.cos();
+            let lower_wave = 0.5 - 0.5 * (phase + std::f32::consts::PI).cos();
+            ColorPair {
+                upper: scale_color(config.colors.upper, 0.16 + 0.84 * upper_wave),
+                lower: scale_color(config.colors.lower, 0.16 + 0.84 * lower_wave),
+            }
+        }
+        LightingEffect::Aurora => {
+            let phase = seconds * 36.0 * speed;
+            ColorPair {
+                upper: shift_hue(config.colors.upper, phase),
+                lower: shift_hue(config.colors.lower, -phase * 0.82 + 145.0),
+            }
+        }
+        LightingEffect::Ember => {
+            let phase = seconds * std::f32::consts::TAU * 1.35 * speed;
+            let upper_flicker = (0.48 + 0.19 * phase.sin() + 0.11 * (phase * 2.37).sin()).clamp(0.18, 0.82);
+            let lower_phase = phase + 1.1;
+            let lower_flicker = (0.52 + 0.17 * lower_phase.sin() + 0.09 * (lower_phase * 2.13).sin()).clamp(0.18, 0.82);
+            let upper_warm = RgbColor { red: 255, green: 112, blue: 34 };
+            let lower_warm = RgbColor { red: 255, green: 172, blue: 52 };
+            ColorPair {
+                upper: blend_color(config.colors.upper, upper_warm, upper_flicker),
+                lower: blend_color(config.colors.lower, lower_warm, lower_flicker),
+            }
+        }
     }
 }
 
@@ -543,6 +574,33 @@ mod tests {
         let later = apply_lighting_effect(config, Duration::from_secs(1));
         assert_ne!(initial.upper, later.upper);
         assert_ne!(initial.lower, later.lower);
+    }
+
+    #[test]
+    fn twin_pulse_effect_starts_with_opposite_zone_phases() {
+        let config = test_lighting_config(LightingEffect::TwinPulse);
+        let frame = apply_lighting_effect(config, Duration::ZERO);
+        assert!(frame.upper.red < frame.lower.red);
+        assert!(frame.upper.green < frame.lower.green);
+    }
+
+    #[test]
+    fn aurora_effect_rotates_both_zone_hues_over_time() {
+        let config = test_lighting_config(LightingEffect::Aurora);
+        let initial = apply_lighting_effect(config, Duration::ZERO);
+        let later = apply_lighting_effect(config, Duration::from_secs(3));
+        assert_ne!(initial.upper, later.upper);
+        assert_ne!(initial.lower, later.lower);
+    }
+
+    #[test]
+    fn ember_effect_blends_both_zones_toward_warm_colors() {
+        let config = test_lighting_config(LightingEffect::Ember);
+        let frame = apply_lighting_effect(config, Duration::ZERO);
+        assert!(frame.upper.red > config.colors.upper.red);
+        assert!(frame.lower.red > config.colors.lower.red);
+        assert!(frame.upper.green > 0 && frame.lower.green > 0);
+        assert_ne!(frame.upper, frame.lower);
     }
 
     fn test_lighting_config(effect: LightingEffect) -> LightingConfig {

@@ -4,9 +4,9 @@
 
 **Initial MVP scope:** gaming mice, keyboards, and microphones. Headsets and racing wheels are deferred to later releases and currently appear under “Other devices”.
 
-Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The current MVP focuses on safe HID discovery, a community device catalogue and carefully allowlisted device adapters. The first experimental write path is a temporary HyperX QuadCast S (HP controller) RGB preview. Independent upper/lower zone colour control has been confirmed on one physical unit; software-generated animation modes are the next test stage. Nothing is saved to device flash. Other device writes remain disabled until their protocols are verified.
+Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The beta preview focuses on safe HID discovery, a community device catalogue and carefully allowlisted device adapters. The only experimental write path is a temporary HyperX QuadCast S (HP controller) RGB preview. Independent upper/lower static colour control and the original three animated effects have been reported working on the owner's unit; three additional beta effects are included for physical testing. Nothing is saved to device flash. Mouse and keyboard configuration writes remain disabled until their protocols are verified.
 
-## Current status
+## Current status — beta preview 0.2.0-beta.1
 
 - [x] Tauri 2 desktop shell
 - [x] React / TypeScript UI
@@ -14,12 +14,12 @@ Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The c
 - [x] Device categories, searchable connected-device list and offline device-library view
 - [x] Versioned JSON device-profile schema with automatic cartridge loading
 - [x] Three initial physical-device profiles based on descriptor-only inventory
-- [x] 12 additional mouse identification candidates sourced from libratbag (control unverified)
+- [x] 62 external mouse identification candidates: 36 from libratbag and 26 from OpenRazer (all control unverified)
 - [x] Catalog validation in CI for IDs, evidence and status fields
 - [x] Research references, profile template and community contribution workflow
 - [x] Windows GitHub Actions build workflow
 - [x] Experimental HyperX QuadCast S (HP 03F0:028C) two-zone RGB live preview adapter (static upper/lower zone control confirmed on one physical unit)
-- [x] Software-generated RGB effects: static, breathing, spectrum and two-zone wave (new animation modes awaiting physical confirmation)
+- [x] Seven software-generated RGB effects: static, breathing, spectrum, two-zone wave, twin pulse, aurora drift and ember glow (three new modes awaiting physical confirmation)
 - [x] Application settings with 15 bundled interface languages and local language preference
 - [ ] Verified Attack Shark G3 Pro configuration driver
 - [ ] Verified SPC Gear keyboard driver
@@ -65,7 +65,7 @@ The workflow at `.github/workflows/build-windows.yml` builds the Windows NSIS in
 
 ## Interface languages
 
-The first bundled localization set includes Russian, English, Ukrainian, Polish, German, French, Spanish, Portuguese, Simplified Chinese, Japanese, Korean, Turkish, Arabic, Hindi and Indonesian. The selected language is stored locally on the computer. Translation dictionaries are bundled with each application build, so new languages and corrections arrive through normal app updates without a network language service. See [Localization](docs/LOCALIZATION.md).
+The first bundled localization set includes Russian, English, Ukrainian, Polish, German, French, Spanish, Portuguese, Simplified Chinese, Japanese, Korean, Turkish, Arabic, Hindi and Indonesian. The selected language is stored locally on the computer. Translation dictionaries are bundled with each application build, so new languages and corrections arrive through normal app updates without a network language service. See [Localization](docs/LOCALIZATION.md). Compact-card and reduced-motion preferences are also saved locally.
 
 ## Project layout
 
@@ -84,7 +84,7 @@ docs/                        Architecture and contribution notes
 
 A cartridge is declarative data, not executable code. Profiles must never run arbitrary commands, scripts, DLLs, or shell snippets. A profile whose `protocol.status` is `template` or `unverified` is display-only. The separate identification status describes whether a model match comes from a tested sample, a shared family ID or an external candidate. Enabling writes requires a reviewed Rust protocol adapter, input validation, packet-length limits, and physical-device tests.
 
-The QuadCast S RGB preview is experimental and limited to the HP controller PID 03F0:028C with HID Usage Page 0xFF90. Independent upper/lower static colour control has been confirmed on one physical unit. Software effects are calculated in the native app and streamed temporarily; the newly added animation modes still need a separate physical test. Flash saving, audio controls and other QuadCast revisions remain unsupported.
+The QuadCast S RGB preview is experimental and limited to the HP controller PID 03F0:028C with HID Usage Page 0xFF90. Independent upper/lower static colour control has been confirmed on one physical unit. Software effects are calculated in the native app and streamed temporarily; the original three animated modes have been reported working by the owner; the three new beta modes still need a separate physical test. Flash saving, audio controls and other QuadCast revisions remain unsupported.
 
 ## Design goals
 
@@ -117,4 +117,4 @@ Device metadata is data-driven. Vite automatically loads JSON cartridges from `d
 The identification status is separate from protocol status. A family-shared VID/PID must be labelled as a family match, not as an exact model match. Cartridges contain declarative metadata only; they cannot execute scripts or send USB/HID reports.
 
 
-Research references and the evidence rules for adding new device profiles are documented in [Device Research Sources (RU)](docs/DEVICE_RESEARCH_SOURCES_RU.md).
+Research references and the evidence rules for adding new device profiles are documented in [Device Research Sources (RU)](docs/DEVICE_RESEARCH_SOURCES_RU.md). See the [Beta Testing Guide (RU)](docs/BETA_TESTING_RU.md) and [Mouse Catalogue Research (RU)](docs/MOUSE_CATALOG_RESEARCH_RU.md) before testing.

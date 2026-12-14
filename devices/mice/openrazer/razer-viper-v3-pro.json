@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "razer.viper.v3.pro",
+  "manufacturer": "Razer",
+  "model": "Viper V3 Pro",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Кандидат обнаружения из опубликованного списка OpenRazer. Это не физически проверенная модель на Windows: точная ревизия, режим соединения и состав HID-интерфейсов конкретного экземпляра не подтверждены. Наличие в каталоге не означает поддержку настройки."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x1532",
+        "pid": "0x00C0",
+        "role": "Razer USB product ID listed in OpenRazer README; connection mode is model-specific"
+      },
+      {
+        "vid": "0x1532",
+        "pid": "0x00C1",
+        "role": "Razer USB product ID listed in OpenRazer README; connection mode is model-specific"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "OpenRazer реализует отдельный Linux-side driver stack. Его наличие не создаёт совместимость с Windows и не является проверенным протоколом Peripheral Hub. Запись/настройка этим профилем не включена.",
+    "sources": [
+      "https://github.com/openrazer/openrazer/blob/d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd/README.md",
+      "https://github.com/openrazer/openrazer"
+    ]
+  }
+}
