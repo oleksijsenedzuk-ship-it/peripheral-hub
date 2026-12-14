@@ -10,7 +10,7 @@
   },
   "identification": {
     "status": "sample_confirmed",
-    "notes": "Оба ID наблюдались в изолированном тесте с QuadCast S пользователя. 03F0:028C отмечен как HID-компонент; 03F0:0294 — компонент с Windows-именем HyperX QuadCast S. Точная роль каждого интерфейса и связь с RGB-контроллером не установлены."
+    "notes": "Для тестового экземпляра локально обнаружены 03F0:028C и 03F0:0294. OpenHyperX и QuadcastRGB также перечисляют 03F0:028C как известный контроллерный PID QuadCast S. 03F0:0294 имеет Windows-имя HyperX QuadCast S в локальной инвентаризации, но цитируемые проекты не перечисляют его среди controller PIDs; его точная роль остаётся неизвестной."
   },
   "match": {
     "transport": "usb_hid",
@@ -18,12 +18,12 @@
       {
         "vid": "0x03F0",
         "pid": "0x028C",
-        "role": "HID-компонент, наблюдавшийся в изолированном тесте; роль RGB-контроллера не подтверждена"
+        "role": "Контроллерный кандидат: 03F0:028C перечислен OpenHyperX и QuadcastRGB и наблюдался в локальном тесте; протокол Peripheral Hub не проверен"
       },
       {
         "vid": "0x03F0",
         "pid": "0x0294",
-        "role": "Компонент с Windows-именем HyperX QuadCast S; точная аудио/HID-функция не утверждается"
+        "role": "Компонент с Windows-именем HyperX QuadCast S в локальном тесте; внешний источник не подтверждает его как контроллерный интерфейс"
       }
     ]
   },
@@ -31,11 +31,11 @@
     "status": "unverified",
     "adapter": null,
     "tested_hardware_revisions": [],
-    "notes": "USB-идентификаторы тестового экземпляра зафиксированы. Ни один из этих ID сам по себе не доказывает доступность RGB-записи. Не отправлять Feature Reports, пока не сопоставлены точная аппаратная ревизия, usage page, интерфейс и проверенный протокол.",
+    "notes": "OpenHyperX описывает текущие QuadCast S feature-report операции как read-only чтение статуса. QuadcastRGB заявляет RGB-управление и включает 03F0:028C в список PID на Unix-like системах, но имеет лицензию GPL-2.0-only. Ни один источник не доказывает, что точная ревизия пользователя безопасно принимает RGB-запись через Peripheral Hub. Программа не отправляет Feature Reports.",
     "sources": [
       "Локальная изолированная USB-инвентаризация, предоставленная владельцем, 2026-12-14",
-      "https://github.com/j-muell/QuadcastRGB2S (справка по распознаванию; не копировать код без проверки лицензии)",
-      "https://github.com/htelsiz/nix-quadcast"
+      "https://github.com/chase-irql/OpenHyperX",
+      "https://github.com/Ors1mer/QuadcastRGB"
     ]
   },
   "capabilities": [
