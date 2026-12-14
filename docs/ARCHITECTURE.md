@@ -1,31 +1,83 @@
-# Architecture (MVP)
+# Architecture
+
+## Current runtime flow
 
 ```text
 React UI (Tauri WebView)
         |
         | invoke("list_hid_devices")
         v
-Tauri command layer (Rust)
+Tauri discovery command (Rust)
         |
         v
-hidapi enumeration (read descriptors only)
+hidapi descriptor enumeration (read-only)
         |
         v
-Device catalog + JSON cartridges (next milestone)
+Device catalog + JSON cartridges
+
+React UI (explicit user action)
+        |
+        | semantic command (RGB colours + exact HID target)
+        v
+Tauri device-control command
+        |
+        v
+Model-specific allowlist and HID collection re-resolution
+        |
+        v
+Temporary hidapi handle -> model-specific report encoder
 ```
 
 ## Boundaries
 
-- `src/`: presentation and user interaction.
-- `src-tauri/src/`: privileged native code. All hardware access belongs here.
-- `devices/`: declarative metadata. No executable scripts in profiles.
-- `schemas/`: versioned profile validation.
-- `tools/`: future capture and analysis tools.
+- `src/`: presentation, device library and user interaction. The UI sends semantic values such as RGB colours, never arbitrary report bytes.
+- `src-tauri/src/`: privileged native code. All HID access and protocol report construction belong here.
+- `src-tauri/src/device_control.rs`: first experimental device-control path and its lifecycle owner.
+- `devices/`: declarative device identity, feature metadata, evidence and protocol status. JSON profiles cannot run code, choose arbitrary HID paths or enable native writes.
+- `schemas/`: versioned profile schema and validation.
+- `tools/`: descriptor-only diagnostics and future protocol-analysis tools.
 
-## Discovery vs control
+## Discovery versus control
 
-Discovery enumerates descriptors and must remain read-only. Control will be added through reviewed Rust protocol adapters. Each adapter must declare supported VID/PID/interface/usage values, report lengths, permitted setting ranges, persistence behavior, and tested firmware revisions.
+Discovery remains read-only. `list_hid_devices` enumerates USB/HID descriptors and does not send configuration reports.
+
+Control is separate and opt-in. The first implementation is an experimental HyperX QuadCast S (HP controller) two-zone RGB preview. It currently permits only:
+- VID `0x03F0`;
+- controller PID `0x028C`;
+- vendor HID Usage Page `0xFF90`;
+- the exact interface/usage collection selected by the user and resolved again by hidapi immediately before opening it.
+
+The preview uses a 64-byte Feature Report protocol with Report ID 0, building the header and RGB data reports inside Rust. The UI can select upper and lower colours but cannot provide raw commands. A single temporary HID session is opened only after the user starts preview.
+
+The adapter remains **experimental and protocol.status remains unverified** until the exact local hardware interface and behaviour have been confirmed. No flash-save, firmware, audio, mute, gain or microphone-processing commands are present.
+
+Attack Shark G3 Pro and SPC Gear GK540 currently have informational control panels only. Their DPI, polling, button, macro and RGB write paths remain disabled until evidence is sufficient and tested on the exact hardware.
+
+## Composite HID collections
+
+One physical USB function may expose multiple HID collections. The catalogue groups them under one visible device card but retains each collection's interface number, Usage Page and Usage. The user can choose the exact collection. A native adapter re-resolves the selected tuple before opening it; if it is missing or ambiguous, the command is refused.
+
+Never use a VID/PID match alone to choose a HID collection for control.
 
 ## Lifecycle
 
-The initial app does not register background services, scheduled tasks, startup entries, tray listeners, or device polling loops. It scans on launch and when the user requests a rescan. Handles are not retained after enumeration.
+- No always-on Windows service, scheduled task or startup agent is installed.
+- Discovery scans on launch and when the user requests a rescan.
+- HID handles are not retained after discovery enumeration.
+- A control handle exists only while the user explicitly runs a supported preview.
+- The active preview is stopped on the user's Stop action, when the user changes the selected device/interface or leaves the connected-device view, and when the native control runtime is dropped on app exit.
+- The UI monitors the preview status while it is active and reflects a transport failure.
+
+## Requirements for every future adapter
+
+Before enabling a new control:
+1. Declare an exact VID/PID/interface/Usage Page/Usage allowlist.
+2. Confirm report type, report ID, payload length and command semantics from a reliable source.
+3. Validate all UI values in native code; do not accept raw packets from JSON or frontend.
+4. Rate-limit updates and distinguish temporary preview from persistent flash writes.
+5. Provide unit tests for packet construction, bounds and rejected targets.
+6. Verify read-back or visible behaviour on the exact hardware revision and transport.
+7. Document restoration and persistence behaviour.
+8. Keep the profile protocol status unverified until physical verification is recorded.
+
+Unknown devices and unverified protocols must remain read-only.
