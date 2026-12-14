@@ -1,5 +1,10 @@
 $ErrorActionPreference = "Stop"
 
+param(
+    [ValidatePattern("^[a-zA-Z0-9_-]{1,30}$")]
+    [string]$Label = "scan"
+)
+
 Write-Host ""
 Write-Host "Peripheral Hub - read-only USB inventory" -ForegroundColor Cyan
 Write-Host "No device settings are changed. No full instance IDs or serials are printed."
@@ -33,7 +38,8 @@ $rows = $rows | Sort-Object VID, PID, FriendlyName, Class -Unique
 $rows | Format-Table -AutoSize
 
 $desktop = [Environment]::GetFolderPath("Desktop")
-$outFile = Join-Path $desktop "peripheral-hub-usb-inventory.csv"
+$timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$outFile = Join-Path $desktop "peripheral-hub-usb-$Label-$timestamp.csv"
 $rows | Export-Csv -Path $outFile -NoTypeInformation -Encoding UTF8
 
 Write-Host ""
