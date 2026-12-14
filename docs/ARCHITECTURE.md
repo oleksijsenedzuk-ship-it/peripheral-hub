@@ -47,11 +47,15 @@ Control is separate and opt-in. The first implementation is an experimental Hype
 - vendor HID Usage Page `0xFF90`;
 - the exact interface/usage collection selected by the user and resolved again by hidapi immediately before opening it.
 
-The preview uses a 64-byte Feature Report protocol with Report ID 0, building the header and RGB data reports inside Rust. The UI can select upper and lower colours but cannot provide raw commands. A single temporary HID session is opened only after the user starts preview.
+The preview uses a 64-byte Feature Report protocol with Report ID 0, building the header and RGB data reports inside Rust. The UI can select upper and lower colours but cannot provide raw commands. A single temporary HID session is opened only after the user starts preview. The static independent-zone colour path has been confirmed on one physical unit. Four software-generated effects are available: static, breathing, spectrum hue rotation and a cross-zone colour wave. The native worker calculates frames at the existing 55 ms preview cadence; the frontend passes only an effect identifier, speed and two semantic RGB colours.
 
-The adapter remains **experimental and protocol.status remains unverified** until the exact local hardware interface and behaviour have been confirmed. No flash-save, firmware, audio, mute, gain or microphone-processing commands are present.
+The adapter remains **experimental and protocol.status remains unverified** until repeatable behaviour is confirmed across the relevant hardware revisions. The new animation modes still require a physical test. No flash-save, firmware, audio, mute, gain or microphone-processing commands are present.
 
 Attack Shark G3 Pro and SPC Gear GK540 currently have informational control panels only. Their DPI, polling, button, macro and RGB write paths remain disabled until evidence is sufficient and tested on the exact hardware.
+
+## Application localization
+
+The language catalog lives in the bundled TypeScript source. The first release set contains 15 locales. The UI defaults to Russian, saves the selected locale in local application storage, and applies the change immediately. There is no remote translation fetch. Add or revise translations in the catalog and ship them with the next application update; missing entries fall back to English.
 
 ## Composite HID collections
 

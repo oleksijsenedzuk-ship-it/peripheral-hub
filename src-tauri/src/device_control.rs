@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::State;
 
 const QUADCAST_S_VENDOR_ID: u16 = 0x03F0;
@@ -40,9 +40,25 @@ struct ColorPair {
     lower: RgbColor,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum LightingEffect {
+    Static,
+    Breathing,
+    Spectrum,
+    Wave,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct LightingConfig {
+    colors: ColorPair,
+    effect: LightingEffect,
+    speed: f32,
+}
+
 struct LightingSession {
     target: ControlTarget,
-    colors: Arc<Mutex<ColorPair>>,
+    config: Arc<Mutex<LightingConfig>>,
     stop: Arc<AtomicBool>,
     last_error: Arc<Mutex<Option<String>>>,
     worker: JoinHandle<()>,
@@ -92,11 +108,17 @@ pub fn start_quadcast_s_rgb_preview(
     target: ControlTarget,
     upper: RgbColor,
     lower: RgbColor,
+    effect: LightingEffect,
+    speed: f32,
     runtime: State<'_, ControlRuntime>,
 ) -> Result<(), String> {
     validate_quadcast_target(&target)?;
     let path = resolve_quadcast_controller_path(&target)?;
-    let next_colors = ColorPair { upper, lower };
+    let next_config = LightingConfig {
+        colors: ColorPair { upper, lower },
+        effect,
+        speed: if speed.is_finite() { speed.clamp(0.5, 2.0) } else { 1.0 },
+    };
 
     {
         let mut active = runtime
@@ -106,11 +128,11 @@ pub fn start_quadcast_s_rgb_preview(
 
         if let Some(session) = active.as_ref() {
             if session.target == target && !session.stop.load(Ordering::SeqCst) {
-                let mut colors = session
-                    .colors
+                let mut config = session
+                    .config
                     .lock()
-                    .map_err(|_| "Lighting colour state is unavailable.".to_string())?;
-                *colors = next_colors;
+                    .map_err(|_| "Lighting configuration is unavailable.".to_string())?;
+                *config = next_config;
                 return Ok(());
             }
         }
@@ -119,10 +141,10 @@ pub fn start_quadcast_s_rgb_preview(
     runtime.stop_active();
 
     let stop = Arc::new(AtomicBool::new(false));
-    let colors = Arc::new(Mutex::new(next_colors));
+    let config = Arc::new(Mutex::new(next_config));
     let last_error = Arc::new(Mutex::new(None));
     let thread_stop = Arc::clone(&stop);
-    let thread_colors = Arc::clone(&colors);
+    let thread_config = Arc::clone(&config);
     let thread_error = Arc::clone(&last_error);
     let (startup_tx, startup_rx) = sync_channel::<Result<(), String>>(1);
 
@@ -132,7 +154,7 @@ pub fn start_quadcast_s_rgb_preview(
             run_quadcast_preview_worker(
                 path,
                 thread_stop,
-                thread_colors,
+                thread_config,
                 thread_error,
                 startup_tx,
             );
@@ -147,7 +169,7 @@ pub fn start_quadcast_s_rgb_preview(
                 .map_err(|_| "Lighting session state is unavailable.".to_string())?;
             *active = Some(LightingSession {
                 target,
-                colors,
+                config,
                 stop,
                 last_error,
                 worker,
@@ -251,7 +273,7 @@ fn resolve_quadcast_controller_path(target: &ControlTarget) -> Result<CString, S
 fn run_quadcast_preview_worker(
     path: CString,
     stop: Arc<AtomicBool>,
-    colors: Arc<Mutex<ColorPair>>,
+    config: Arc<Mutex<LightingConfig>>,
     last_error: Arc<Mutex<Option<String>>>,
     startup: std::sync::mpsc::SyncSender<Result<(), String>>,
 ) {
@@ -271,15 +293,19 @@ fn run_quadcast_preview_worker(
         }
     };
 
-    let initial_colors = match colors.lock() {
+    let started_at = Instant::now();
+    let initial_config = match config.lock() {
         Ok(value) => *value,
         Err(_) => {
-            let _ = startup.send(Err("Lighting colour state is unavailable.".to_string()));
+            let _ = startup.send(Err("Lighting configuration is unavailable.".to_string()));
             return;
         }
     };
 
-    if let Err(error) = send_quadcast_s_rgb_cycle(&device, initial_colors) {
+    if let Err(error) = send_quadcast_s_rgb_cycle(
+        &device,
+        apply_lighting_effect(initial_config, Duration::ZERO),
+    ) {
         let _ = startup.send(Err(error));
         return;
     }
@@ -292,16 +318,17 @@ fn run_quadcast_preview_worker(
             break;
         }
 
-        let current_colors = match colors.lock() {
+        let current_config = match config.lock() {
             Ok(value) => *value,
             Err(_) => {
                 if let Ok(mut status) = last_error.lock() {
-                    *status = Some("Lighting colour state became unavailable.".to_string());
+                    *status = Some("Lighting configuration became unavailable.".to_string());
                 }
                 stop.store(true, Ordering::SeqCst);
                 break;
             }
         };
+        let current_colors = apply_lighting_effect(current_config, started_at.elapsed());
 
         if let Err(error) = send_quadcast_s_rgb_cycle(&device, current_colors) {
             if let Ok(mut status) = last_error.lock() {
@@ -328,6 +355,101 @@ fn send_quadcast_s_rgb_cycle(
         .map_err(|error| format!("QuadCast S RGB colour report failed: {error}"))?;
 
     Ok(())
+}
+
+
+/// Calculate an RGB frame in software while keeping both zones independently
+/// addressable. This never changes the HID packet format or writes device flash.
+fn apply_lighting_effect(config: LightingConfig, elapsed: Duration) -> ColorPair {
+    let seconds = elapsed.as_secs_f32();
+    let speed = config.speed.clamp(0.5, 2.0);
+
+    match config.effect {
+        LightingEffect::Static => config.colors,
+        LightingEffect::Breathing => {
+            let wave = 0.5 - 0.5 * (std::f32::consts::TAU * seconds * 0.32 * speed).cos();
+            let brightness = 0.14 + 0.86 * wave;
+            ColorPair {
+                upper: scale_color(config.colors.upper, brightness),
+                lower: scale_color(config.colors.lower, brightness),
+            }
+        }
+        LightingEffect::Spectrum => {
+            let hue_shift = seconds * 92.0 * speed;
+            ColorPair {
+                upper: shift_hue(config.colors.upper, hue_shift),
+                lower: shift_hue(config.colors.lower, hue_shift + 180.0),
+            }
+        }
+        LightingEffect::Wave => {
+            let mix = 0.5 - 0.5 * (std::f32::consts::TAU * seconds * 0.25 * speed).cos();
+            ColorPair {
+                upper: blend_color(config.colors.upper, config.colors.lower, mix),
+                lower: blend_color(config.colors.lower, config.colors.upper, mix),
+            }
+        }
+    }
+}
+
+fn scale_color(color: RgbColor, factor: f32) -> RgbColor {
+    let channel = |value: u8| (value as f32 * factor).round().clamp(0.0, 255.0) as u8;
+    RgbColor {
+        red: channel(color.red),
+        green: channel(color.green),
+        blue: channel(color.blue),
+    }
+}
+
+fn blend_color(from: RgbColor, to: RgbColor, amount: f32) -> RgbColor {
+    let channel = |a: u8, b: u8| {
+        (a as f32 + (b as f32 - a as f32) * amount)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
+    RgbColor {
+        red: channel(from.red, to.red),
+        green: channel(from.green, to.green),
+        blue: channel(from.blue, to.blue),
+    }
+}
+
+fn shift_hue(color: RgbColor, degrees: f32) -> RgbColor {
+    let r = color.red as f32 / 255.0;
+    let g = color.green as f32 / 255.0;
+    let b = color.blue as f32 / 255.0;
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+
+    let mut hue = if delta == 0.0 {
+        0.0
+    } else if max == r {
+        60.0 * (((g - b) / delta).rem_euclid(6.0))
+    } else if max == g {
+        60.0 * (((b - r) / delta) + 2.0)
+    } else {
+        60.0 * (((r - g) / delta) + 4.0)
+    };
+    hue = (hue + degrees).rem_euclid(360.0);
+
+    let saturation = if max == 0.0 { 0.0 } else { delta / max };
+    let chroma = max * saturation;
+    let x = chroma * (1.0 - (((hue / 60.0).rem_euclid(2.0) - 1.0).abs()));
+    let (rr, gg, bb) = match hue {
+        h if h < 60.0 => (chroma, x, 0.0),
+        h if h < 120.0 => (x, chroma, 0.0),
+        h if h < 180.0 => (0.0, chroma, x),
+        h if h < 240.0 => (0.0, x, chroma),
+        h if h < 300.0 => (x, 0.0, chroma),
+        _ => (chroma, 0.0, x),
+    };
+    let m = max - chroma;
+    let channel = |value: f32| ((value + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    RgbColor {
+        red: channel(rr),
+        green: channel(gg),
+        blue: channel(bb),
+    }
 }
 
 /// hidapi buffers include the report-ID byte; the on-wire feature report is
@@ -382,6 +504,56 @@ mod tests {
         assert_eq!(report.len(), 65);
         assert_eq!(&report[0..9], &[0x00, 0x81, 0x12, 0x34, 0x56, 0x81, 0xAB, 0xCD, 0xEF]);
         assert!(report[9..].iter().all(|byte| *byte == 0));
+    }
+
+
+    #[test]
+    fn static_effect_preserves_both_custom_zone_colors() {
+        let config = test_lighting_config(LightingEffect::Static);
+        let output = apply_lighting_effect(config, Duration::from_secs(8));
+        assert_eq!(output.upper.red, 0x12);
+        assert_eq!(output.lower.blue, 0xEF);
+    }
+
+    #[test]
+    fn breathing_effect_dims_and_brightens_without_swapping_zones() {
+        let config = test_lighting_config(LightingEffect::Breathing);
+        let dim = apply_lighting_effect(config, Duration::ZERO);
+        let bright = apply_lighting_effect(config, Duration::from_millis(780));
+        assert!(dim.upper.red < config.colors.upper.red);
+        assert!(bright.upper.red > dim.upper.red);
+        assert!(dim.lower.blue < config.colors.lower.blue);
+    }
+
+    #[test]
+    fn wave_effect_crossfades_the_two_independent_zone_colors() {
+        let config = test_lighting_config(LightingEffect::Wave);
+        let initial = apply_lighting_effect(config, Duration::ZERO);
+        let halfway = apply_lighting_effect(config, Duration::from_secs(2));
+        assert_eq!(initial.upper, config.colors.upper);
+        assert_eq!(initial.lower, config.colors.lower);
+        assert_eq!(halfway.upper, config.colors.lower);
+        assert_eq!(halfway.lower, config.colors.upper);
+    }
+
+    #[test]
+    fn spectrum_effect_keeps_two_distinct_hue_phases() {
+        let config = test_lighting_config(LightingEffect::Spectrum);
+        let initial = apply_lighting_effect(config, Duration::ZERO);
+        let later = apply_lighting_effect(config, Duration::from_secs(1));
+        assert_ne!(initial.upper, later.upper);
+        assert_ne!(initial.lower, later.lower);
+    }
+
+    fn test_lighting_config(effect: LightingEffect) -> LightingConfig {
+        LightingConfig {
+            colors: ColorPair {
+                upper: RgbColor { red: 0x12, green: 0x34, blue: 0x56 },
+                lower: RgbColor { red: 0xAB, green: 0xCD, blue: 0xEF },
+            },
+            effect,
+            speed: 1.0,
+        }
     }
 
     #[test]

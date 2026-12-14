@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { LANGUAGES, localeTag, readSavedLanguage, translate, type LanguageCode } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import {
   Activity, AudioLines, BookOpen, Check, ChevronRight, CircleHelp, Cpu,
@@ -6,18 +7,19 @@ import {
   Mouse, RefreshCw, Search, Settings2, ShieldCheck,
   Usb, Waves, X,
 } from "lucide-react";
-import { deviceIdentityLabel, deviceProtocolLabel, hidInterfaceKey, toCatalogItems, type CatalogItem } from "./deviceCatalog";
+import { hidInterfaceKey, toCatalogItems, type CatalogItem } from "./deviceCatalog";
 import { DEVICE_CARTRIDGES } from "./deviceKnowledgeBase";
 import type { Category, DeviceCartridge, HidDevice } from "./types";
 
-type ViewMode = "connected" | "catalog";
+type ViewMode = "connected" | "catalog" | "settings";
+type RgbEffect = "static" | "breathing" | "spectrum" | "wave";
 
-const filters: { id: Category; label: string; icon: typeof Cpu }[] = [
-  { id: "all", label: "Все устройства", icon: LayoutDashboard },
-  { id: "mouse", label: "Мыши", icon: Mouse },
-  { id: "keyboard", label: "Клавиатуры", icon: Keyboard },
-  { id: "microphone", label: "Микрофоны", icon: Mic },
-  { id: "other", label: "Другие устройства", icon: Usb },
+const filters: { id: Category; labelKey: Parameters<typeof translate>[1]; icon: typeof Cpu }[] = [
+  { id: "all", labelKey: "allDevices", icon: LayoutDashboard },
+  { id: "mouse", labelKey: "mice", icon: Mouse },
+  { id: "keyboard", labelKey: "keyboards", icon: Keyboard },
+  { id: "microphone", labelKey: "microphones", icon: Mic },
+  { id: "other", labelKey: "otherDevices", icon: Usb },
 ];
 
 function categoryIcon(category: Category) {
@@ -31,15 +33,15 @@ function categoryIcon(category: Category) {
   }
 }
 
-function categoryLabel(category: Category): string {
-  switch (category) {
-    case "mouse": return "Мышь";
-    case "keyboard": return "Клавиатура";
-    case "microphone": return "Микрофон";
-    case "headset": return "Гарнитура";
-    case "wheel": return "Руль";
-    default: return "Другое устройство";
-  }
+function categoryLabel(category: Category, language: LanguageCode): string {
+  const key = category === "mouse" ? "mice"
+    : category === "keyboard" ? "keyboards"
+    : category === "microphone" ? "microphones"
+    : category === "all" ? "allDevices"
+    : "otherDevices";
+  if (category === "headset") return translate(language, "headset");
+  if (category === "wheel") return translate(language, "wheel");
+  return translate(language, key);
 }
 
 function hex(value: number) {
@@ -52,19 +54,19 @@ function cartridgeUsbIds(cartridge: DeviceCartridge): string {
     .join(" · ");
 }
 
-function cartridgeIdentityLabel(cartridge: DeviceCartridge): string {
+function cartridgeIdentityLabel(cartridge: DeviceCartridge, language: LanguageCode): string {
   switch (cartridge.identification.status) {
-    case "sample_confirmed": return "Модель сопоставлена на тестовом экземпляре";
-    case "family_match": return "Совпадение семейства, не точной модели";
-    case "candidate": return "Кандидат из внешнего каталога";
+    case "sample_confirmed": return translate(language, "matchedTest");
+    case "family_match": return translate(language, "familyMatch");
+    case "candidate": return translate(language, "candidate");
   }
 }
 
-function cartridgeProtocolLabel(cartridge: DeviceCartridge): string {
+function cartridgeProtocolLabel(cartridge: DeviceCartridge, language: LanguageCode): string {
   switch (cartridge.protocol.status) {
-    case "verified": return "Протокол проверен";
-    case "unverified": return "Протокол не проверен";
-    case "template": return "Только шаблон";
+    case "verified": return translate(language, "protocolVerified");
+    case "unverified": return translate(language, "protocolUnverified");
+    case "template": return translate(language, "templateOnly");
   }
 }
 
@@ -86,6 +88,9 @@ export default function App() {
   const [lightingActive, setLightingActive] = useState(false);
   const [lightingBusy, setLightingBusy] = useState(false);
   const [lightingMessage, setLightingMessage] = useState<string | null>(null);
+  const [lightingEffect, setLightingEffect] = useState<RgbEffect>("static");
+  const [lightingSpeed, setLightingSpeed] = useState(1);
+  const [language, setLanguage] = useState<LanguageCode>(() => readSavedLanguage());
 
   const scan = useCallback(async () => {
     setLoading(true);
@@ -107,6 +112,16 @@ export default function App() {
   }, []);
 
   useEffect(() => { void scan(); }, [scan]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("peripheral-hub.language", language);
+      document.documentElement.lang = localeTag(language);
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    } catch {
+      // The selected language still works for this session when storage is unavailable.
+    }
+  }, [language]);
 
   const visible = useMemo(() => devices.filter((device) => {
     const matchesCategory = category === "all" || device.category === category;
@@ -160,29 +175,31 @@ export default function App() {
         },
         upper: parseColor(upperRgb),
         lower: parseColor(lowerRgb),
+        effect: lightingEffect,
+        speed: lightingSpeed,
       });
       setLightingActive(true);
-      setLightingMessage("Предпросмотр RGB передаётся микрофону. Изменения не сохраняются во flash.");
+      setLightingMessage(translate(language, "previewDescription"));
     } catch (reason) {
       setLightingActive(false);
       setLightingMessage(reason instanceof Error ? reason.message : String(reason));
     } finally {
       setLightingBusy(false);
     }
-  }, [selected, selectedInterface, canPreviewQuadCastS, upperRgb, lowerRgb]);
+  }, [selected, selectedInterface, canPreviewQuadCastS, upperRgb, lowerRgb, lightingEffect, lightingSpeed, language]);
 
   const stopQuadCastPreview = useCallback(async () => {
     setLightingBusy(true);
     try {
       await invoke("stop_quadcast_s_rgb_preview");
       setLightingActive(false);
-      setLightingMessage("Передача RGB-предпросмотра остановлена.");
+      setLightingMessage(translate(language, "stopPreview"));
     } catch (reason) {
       setLightingMessage(reason instanceof Error ? reason.message : String(reason));
     } finally {
       setLightingBusy(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     if (lightingActive && (!isQuadCastSController || !canPreviewQuadCastS || viewMode !== "connected")) {
@@ -202,7 +219,7 @@ export default function App() {
         );
         if (!disposed && !status.active) {
           setLightingActive(false);
-          setLightingMessage(status.lastError ?? "RGB preview был остановлен.");
+          setLightingMessage(status.lastError ?? translate(language, "notRunning"));
         }
       } catch (reason) {
         if (!disposed) {
@@ -217,7 +234,7 @@ export default function App() {
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [lightingActive]);
+  }, [lightingActive, language]);
 
   const candidateCount = DEVICE_CARTRIDGES.filter(
     (cartridge) => cartridge.identification.status === "candidate",
@@ -227,67 +244,98 @@ export default function App() {
   ).length;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${viewMode === "settings" ? "settings-active" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
       <aside className="sidebar">
         <div className="brand-lockup">
           <div className="brand-mark"><Cpu size={21} strokeWidth={2.2} /></div>
           <div><div className="brand-name">PERIPHERAL HUB</div><div className="brand-caption">DEVICE CONTROL CENTER</div></div>
         </div>
 
-        <div className="side-label">РАЗДЕЛЫ</div>
-        <nav className="nav-list" aria-label="Разделы приложения">
+        <div className="side-label">{translate(language, "sections")}</div>
+        <nav className="nav-list" aria-label={translate(language, "sectionsAria")}>
           <button className={`nav-item ${viewMode === "connected" ? "active" : ""}`} onClick={() => setViewMode("connected")}>
-            <Usb size={18} /><span>Подключённые</span><span className="nav-count">{devices.length}</span>
+            <Usb size={18} /><span>{translate(language, "connected")}</span><span className="nav-count">{devices.length}</span>
           </button>
           <button className={`nav-item ${viewMode === "catalog" ? "active" : ""}`} onClick={() => setViewMode("catalog")}>
-            <BookOpen size={18} /><span>База устройств</span><span className="nav-count">{DEVICE_CARTRIDGES.length}</span>
+            <BookOpen size={18} /><span>{translate(language, "catalog")}</span><span className="nav-count">{DEVICE_CARTRIDGES.length}</span>
+          </button>
+        </nav>
+        <nav className="nav-list" aria-label={translate(language, "appSettingsAria")}>
+          <button className={`nav-item ${viewMode === "settings" ? "active" : ""}`} onClick={() => setViewMode("settings")}>
+            <Settings2 size={18} /><span>{translate(language, "settings")}</span>
           </button>
         </nav>
 
-        <div className="side-label side-label-spaced">КАТЕГОРИИ</div>
-        <nav className="nav-list" aria-label="Категории устройств">
+        <div className="side-label side-label-spaced">{translate(language, "categories")}</div>
+        <nav className="nav-list" aria-label={translate(language, "categoriesAria")}>
           {filters.map((filter) => {
             const Icon = filter.icon;
             const active = category === filter.id;
             return <button key={filter.id} className={`nav-item ${active ? "active" : ""}`} onClick={() => setCategory(filter.id)}>
-              <Icon size={18} /><span>{filter.label}</span>
+              <Icon size={18} /><span>{translate(language, filter.labelKey)}</span>
               {filter.id === "all" && <span className="nav-count">{viewMode === "connected" ? devices.length : DEVICE_CARTRIDGES.length}</span>}
             </button>;
           })}
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="privacy-card"><ShieldCheck size={17} /><div><strong>Локальное управление</strong><span>Без аккаунта и облака</span></div></div>
+          <div className="privacy-card"><ShieldCheck size={17} /><div><strong>{translate(language, "localControl")}</strong><span>{translate(language, "noCloud")}</span></div></div>
           <div className="version-row"><span>PERIPHERAL HUB</span><span>ALPHA 0.1.0</span></div>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="topbar">
-          <div className="breadcrumb"><span>УСТРОЙСТВА</span><ChevronRight size={14} /><strong>{viewMode === "connected" ? "ПОДКЛЮЧЁННЫЕ" : "БАЗА МОДЕЛЕЙ"}</strong></div>
-          <div className="topbar-actions"><div className="system-pill"><span className="status-dot" />{viewMode === "connected" ? "HID SCAN READY" : "LOCAL DEVICE LIBRARY"}</div><button className="icon-button" title="Настройки (скоро)" disabled><Settings2 size={18} /></button></div>
+          <div className="breadcrumb"><span>{translate(language, "devices")}</span><ChevronRight size={14} /><strong>{viewMode === "connected" ? translate(language, "connectedHeading") : viewMode === "catalog" ? translate(language, "catalogHeading") : translate(language, "settingsHeading")}</strong></div>
+          <div className="topbar-actions"><div className="system-pill"><span className="status-dot" />{viewMode === "connected" ? "HID SCAN READY" : viewMode === "catalog" ? "LOCAL DEVICE LIBRARY" : translate(language, "settings")}</div><button className="icon-button" title={translate(language, "settings")} onClick={() => setViewMode(viewMode === "settings" ? "connected" : "settings")}><Settings2 size={18} /></button></div>
         </header>
+
+        {viewMode === "settings" && <section className="settings-page">
+          <div className="eyebrow">{translate(language, "settings")}</div>
+          <h1>{translate(language, "settingsHeading")}</h1>
+          <p className="settings-intro">{translate(language, "languageDescription")}</p>
+          <div className="settings-card">
+            <div className="settings-row">
+              <div className="settings-copy">
+                <h3>{translate(language, "languageTitle")}</h3>
+                <p>{translate(language, "languageDescription")}</p>
+              </div>
+              <label className="settings-select-wrap">
+                <span>{translate(language, "languageLabel")}</span>
+                <select className="settings-select" value={language} onChange={(event) => setLanguage(event.target.value as LanguageCode)}>
+                  {LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="settings-notes">
+              <p>{translate(language, "offlineLanguageNote")}</p>
+              <p>{translate(language, "languageUpdateNote")}</p>
+            </div>
+            <div className="settings-count">{translate(language, "languagesAvailable").replace("{count}", String(LANGUAGES.length))}</div>
+          </div>
+          <button className="secondary-button settings-back" onClick={() => setViewMode("connected")}><Usb size={15} />{translate(language, "goConnected")}</button>
+        </section>}
 
         <section className="welcome-row">
           <div>
-            <div className="eyebrow">ТВОЯ ПЕРИФЕРИЯ. ОДНО МЕСТО.</div>
-            <h1>{viewMode === "connected" ? "Игровое пространство" : "База устройств"}</h1>
-            <p>{viewMode === "connected" ? "Обнаруживай подключённые устройства и готовь их к настройке." : "Ищи модели в локальном каталоге, даже когда они не подключены к компьютеру."}</p>
+            <div className="eyebrow">{translate(language, "tagline")}</div>
+            <h1>{viewMode === "connected" ? translate(language, "workspace") : translate(language, "catalogHeading")}</h1>
+            <p>{viewMode === "connected" ? translate(language, "workspaceDescription") : translate(language, "catalogModels")}</p>
           </div>
           {viewMode === "connected"
-            ? <button className="primary-button" onClick={() => void scan()} disabled={loading}><RefreshCw size={17} className={loading ? "spin" : ""} />{loading ? "Сканируем" : "Сканировать USB / HID"}</button>
-            : <button className="primary-button" onClick={() => setViewMode("connected")}><Usb size={17} />К подключённым устройствам</button>}
+            ? <button className="primary-button" onClick={() => void scan()} disabled={loading}><RefreshCw size={17} className={loading ? "spin" : ""} />{loading ? translate(language, "scanning") : translate(language, "scanUsbHid")}</button>
+            : <button className="primary-button" onClick={() => setViewMode("connected")}><Usb size={17} />{translate(language, "goConnected")}</button>}
         </section>
 
         {viewMode === "connected" ? (
           <section className="stats-row">
-            <div className="stat-card"><div className="stat-icon violet"><Usb size={18} /></div><div><span>НАЙДЕНО HID</span><strong>{devices.length}</strong></div></div>
-            <div className="stat-card"><div className="stat-icon green"><Check size={18} /></div><div><span>ПРОТОКОЛЫ ПОДТВЕРЖДЕНЫ В КАТАЛОГЕ</span><strong>{verifiedProtocolCount}</strong></div></div>
-            <div className="stat-card"><div className="stat-icon blue"><Activity size={18} /></div><div><span>ФОНОВЫЕ СЛУЖБЫ</span><strong>0</strong></div></div>
+            <div className="stat-card"><div className="stat-icon violet"><Usb size={18} /></div><div><span>{translate(language, "foundHid")}</span><strong>{devices.length}</strong></div></div>
+            <div className="stat-card"><div className="stat-icon green"><Check size={18} /></div><div><span>{translate(language, "verifiedProtocols")}</span><strong>{verifiedProtocolCount}</strong></div></div>
+            <div className="stat-card"><div className="stat-icon blue"><Activity size={18} /></div><div><span>{translate(language, "backgroundServices")}</span><strong>0</strong></div></div>
           </section>
         ) : (
           <section className="stats-row">
-            <div className="stat-card"><div className="stat-icon violet"><BookOpen size={18} /></div><div><span>МОДЕЛЕЙ В БАЗЕ</span><strong>{DEVICE_CARTRIDGES.length}</strong></div></div>
+            <div className="stat-card"><div className="stat-icon violet"><BookOpen size={18} /></div><div><span>МОДЕЛЕЙ {translate(language, "inDatabase")}</span><strong>{DEVICE_CARTRIDGES.length}</strong></div></div>
             <div className="stat-card"><div className="stat-icon blue"><Search size={18} /></div><div><span>ПРЕДВАРИТЕЛЬНЫХ КАНДИДАТОВ</span><strong>{candidateCount}</strong></div></div>
             <div className="stat-card"><div className="stat-icon green"><ShieldCheck size={18} /></div><div><span>ПРОТОКОЛОВ ЕЩЁ НЕ ПРОВЕРЕНО</span><strong>{unverifiedProtocolCount}</strong></div></div>
           </section>
@@ -296,12 +344,12 @@ export default function App() {
         <section className="devices-section">
           <div className="section-heading">
             <div>
-              <h2>{viewMode === "connected" ? "Подключённые устройства" : "Модели в локальной базе"}</h2>
+              <h2>{viewMode === "connected" ? translate(language, "connectedDevices") : translate(language, "catalogModels")}</h2>
               <p>{viewMode === "connected"
-                ? lastScan ? `Последнее сканирование: ${lastScan.toLocaleTimeString()}` : "Ожидаем первое сканирование"
-                : "Каталог работает офлайн. Наличие карточки не означает поддержку управления."}</p>
+                ? lastScan ? translate(language, "lastScan").replace("{time}", lastScan.toLocaleTimeString(localeTag(language))) : translate(language, "waitingScan")
+                : translate(language, "catalogOfflineDescription")}</p>
             </div>
-            <div className="search-box"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={viewMode === "connected" ? "Поиск подключённого устройства..." : "Поиск модели, бренда или USB ID..."} aria-label="Поиск устройства" />{search && <button onClick={() => setSearch("")} aria-label="Очистить поиск"><X size={14} /></button>}</div>
+            <div className="search-box"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={viewMode === "connected" ? translate(language, "searchConnected") : translate(language, "searchCatalog")} aria-label={translate(language, "searchLabel")} />{search && <button onClick={() => setSearch("")} aria-label={translate(language, "clearSearch")}><X size={14} /></button>}</div>
           </div>
 
           {viewMode === "connected" ? (
@@ -309,15 +357,15 @@ export default function App() {
               {error && <div className="error-banner"><CircleHelp size={17} /><span>Не удалось получить список HID: {error}</span><button onClick={() => void scan()}>Повторить</button></div>}
 
               {loading && devices.length === 0 ? <div className="empty-state"><LoaderCircle className="spin" size={30} /><strong>Ищем USB / HID устройства</strong><span>Считываем только дескрипторы. Команды записи не отправляются.</span></div>
-              : visible.length === 0 ? <div className="empty-state"><Usb size={31} /><strong>{devices.length ? "Ничего не найдено" : "HID-устройства пока не обнаружены"}</strong><span>{devices.length ? "Измени запрос или категорию." : "Подключи периферию и нажми «Сканировать USB / HID»."}</span><button className="secondary-button" onClick={() => void scan()}><RefreshCw size={15} /> Повторить сканирование</button></div>
+              : visible.length === 0 ? <div className="empty-state"><Usb size={31} /><strong>{devices.length ? translate(language, "noResults") : translate(language, "noHidFound")}</strong><span>{devices.length ? translate(language, "changeQueryOrCategory") : translate(language, "connectAndScan")}</span><button className="secondary-button" onClick={() => void scan()}><RefreshCw size={15} /> Повторить сканирование</button></div>
               : <div className="device-groups">
                 {visible.filter((device) => device.support === "identified").length > 0 && <section className="device-group">
-                  <div className="group-heading"><div><h3>Есть название или совпадение в каталоге</h3><p>Уровень уверенности показан в карточке. Совпадение модели и протокол управления проверяются отдельно.</p></div><span>{visible.filter((device) => device.support === "identified").length} шт.</span></div>
-                  <div className="device-grid">{visible.filter((device) => device.support === "identified").map((device) => renderDeviceCard(device, selected, selectedKey, setSelectedKey))}</div>
+                  <div className="group-heading"><div><h3>{translate(language, "identifiedGroupTitle")}</h3><p>{translate(language, "identifiedGroupDescription")}</p></div><span>{visible.filter((device) => device.support === "identified").length} шт.</span></div>
+                  <div className="device-grid">{visible.filter((device) => device.support === "identified").map((device) => renderDeviceCard(device, selected, selectedKey, setSelectedKey, language))}</div>
                 </section>}
                 {visible.filter((device) => device.support === "unknown").length > 0 && <section className="device-group other-group">
-                  <div className="group-heading"><div><h3>Другие HID-устройства</h3><p>У этих интерфейсов пока нет подходящей карточки модели. Позже здесь появится заявка на добавление устройства.</p></div><span>{visible.filter((device) => device.support === "unknown").length} шт.</span></div>
-                  <div className="device-grid">{visible.filter((device) => device.support === "unknown").map((device) => renderDeviceCard(device, selected, selectedKey, setSelectedKey))}</div>
+                  <div className="group-heading"><div><h3>{translate(language, "otherGroupTitle")}</h3><p>{translate(language, "otherGroupDescription")}</p></div><span>{visible.filter((device) => device.support === "unknown").length} шт.</span></div>
+                  <div className="device-grid">{visible.filter((device) => device.support === "unknown").map((device) => renderDeviceCard(device, selected, selectedKey, setSelectedKey, language))}</div>
                 </section>}
               </div>}
             </>
@@ -327,14 +375,14 @@ export default function App() {
               : <div className="device-groups">
                 <section className="device-group">
                   <div className="group-heading"><div><h3>Каталог Peripheral Hub</h3><p>Зелёный статус обнаружения не подразумевается: это записи базы, а не список подключённого оборудования.</p></div><span>{visibleCartridges.length} шт.</span></div>
-                  <div className="device-grid">{visibleCartridges.map((cartridge) => renderCartridgeCard(cartridge, selectedCartridge?.id ?? null, setSelectedCartridgeId))}</div>
+                  <div className="device-grid">{visibleCartridges.map((cartridge) => renderCartridgeCard(cartridge, selectedCartridge?.id ?? null, setSelectedCartridgeId, language))}</div>
                 </section>
               </div>
           )}
         </section>
 
         {viewMode === "connected" && selected && <section className="details-panel">
-          <div className="details-title"><div><div className="eyebrow">ВЫБРАННОЕ УСТРОЙСТВО</div><h2>{selected.displayName}</h2></div><span className="read-only-tag">РЕЖИМ ОБНАРУЖЕНИЯ</span></div>
+          <div className="details-title"><div><div className="eyebrow">{translate(language, "selectedDevice")}</div><h2>{selected.displayName}</h2></div><span className="read-only-tag">{translate(language, "detectionMode")}</span></div>
           <div className="details-grid">
             <div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selected.manufacturerName}</strong></div>
             <div><span>USB VID</span><strong>{hex(selected.vendor_id)}</strong></div>
@@ -350,7 +398,7 @@ export default function App() {
                   void invoke("stop_quadcast_s_rgb_preview")
                     .then(() => {
                       setLightingActive(false);
-                      setLightingMessage("RGB preview остановлен перед сменой HID-интерфейса.");
+                      setLightingMessage(translate(language, "stopBeforeInterface"));
                       setSelectedInterfaceKey(nextKey);
                     })
                     .catch((reason) => setLightingMessage(reason instanceof Error ? reason.message : String(reason)))
@@ -366,12 +414,12 @@ export default function App() {
             </div>}
             {selected.cartridge && <>
               <div><span>КАРТОЧКА КАТАЛОГА</span><strong>{selected.cartridge.id}</strong></div>
-              <div><span>РОЛЬ USB</span><strong>{selected.matchedUsbId?.role ?? "Не указана"}</strong></div>
-              <div><span>ИДЕНТИФИКАЦИЯ</span><strong>{deviceIdentityLabel(selected)}</strong></div>
-              <div><span>СТАТУС ПРОТОКОЛА</span><strong>{deviceProtocolLabel(selected)}</strong></div>
+              <div><span>РОЛЬ USB</span><strong>{selected.matchedUsbId?.role ?? translate(language, "notSpecified")}</strong></div>
+              <div><span>ИДЕНТИФИКАЦИЯ</span><strong>{cartridgeIdentityLabel(selected.cartridge, language)}</strong></div>
+              <div><span>СТАТУС ПРОТОКОЛА</span><strong>{cartridgeProtocolLabel(selected.cartridge, language)}</strong></div>
             </>}
           </div>
-          <div className="notice-row"><ShieldCheck size={16} /><span>{selected.cartridge ? `${selected.cartridge.identification.notes} ${selected.cartridge.protocol.notes}` : "Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются. HID-интерфейсы с одинаковыми USB ID и названиями объединяются; различение двух одинаковых физических устройств добавим отдельно."}</span></div>
+          <div className="notice-row"><ShieldCheck size={16} /><span>{selected.cartridge ? `${selected.cartridge.identification.notes} ${selected.cartridge.protocol.notes}` : translate(language, "safeModeNotice")}</span></div>
           {selected.vendor_id === 0x1D57 && (selected.product_id === 0x212C || selected.product_id === 0xFA60) && <div className="control-panel control-panel-pending">
             <div className="control-panel-heading">
               <div><div className="eyebrow">МОДУЛЬ МЫШИ</div><h3>Attack Shark G3 Pro</h3></div>
@@ -393,19 +441,40 @@ export default function App() {
           {isQuadCastSController && <div className="control-panel">
             <div className="control-panel-heading">
               <div><div className="eyebrow">ЭКСПЕРИМЕНТАЛЬНЫЙ АДАПТЕР</div><h3>Подсветка HyperX QuadCast S</h3></div>
-              <span className={`control-state ${lightingActive ? "active" : ""}`}>{lightingActive ? "PREVIEW ACTIVE" : "NOT RUNNING"}</span>
+              <span className={`control-state ${lightingActive ? "active" : ""}`}>{lightingActive ? translate(language, "previewActive") : translate(language, "notRunning")}</span>
             </div>
-            <p className="control-description">Публично описанный протокол для HP-контроллера 03F0:028C. Можно отдельно выбрать верхнюю и нижнюю зоны. Изменения передаются временным прямым режимом и не записываются во flash-память.</p>
+            <p className="control-description">{translate(language, "previewDescription")}</p>
+            <div className={`lighting-demo effect-${lightingEffect}`} style={{ "--upper-color": upperRgb, "--lower-color": lowerRgb } as CSSProperties}>
+              <div className="lighting-demo-zone upper" />
+              <div className="lighting-demo-zone lower" />
+              <div className="lighting-demo-mic"><Mic size={38} strokeWidth={1.35} /></div>
+            </div>
             <div className="control-color-row">
-              <label className="color-control"><span>Верхняя зона</span><input type="color" value={upperRgb} onChange={(event) => setUpperRgb(event.target.value)} disabled={lightingBusy} /></label>
-              <label className="color-control"><span>Нижняя зона</span><input type="color" value={lowerRgb} onChange={(event) => setLowerRgb(event.target.value)} disabled={lightingBusy} /></label>
+              <label className="color-control"><span>{translate(language, "upperZone")}</span><input type="color" value={upperRgb} onChange={(event) => setUpperRgb(event.target.value)} disabled={lightingBusy} /></label>
+              <label className="color-control"><span>{translate(language, "lowerZone")}</span><input type="color" value={lowerRgb} onChange={(event) => setLowerRgb(event.target.value)} disabled={lightingBusy} /></label>
+            </div>
+            <div className="lighting-options">
+              <label className="effect-control">
+                <span>{translate(language, "effectLabel")}</span>
+                <select className="interface-picker" value={lightingEffect} onChange={(event) => setLightingEffect(event.target.value as RgbEffect)} disabled={lightingBusy}>
+                  <option value="static">{translate(language, "staticEffect")}</option>
+                  <option value="breathing">{translate(language, "breathingEffect")}</option>
+                  <option value="spectrum">{translate(language, "spectrumEffect")}</option>
+                  <option value="wave">{translate(language, "waveEffect")}</option>
+                </select>
+              </label>
+              <label className="effect-control speed-control">
+                <span>{translate(language, "speedLabel")}: {lightingSpeed.toFixed(2)}×</span>
+                <input type="range" min="0.5" max="2" step="0.25" value={lightingSpeed} onChange={(event) => setLightingSpeed(Number(event.target.value))} disabled={lightingBusy} />
+                <span className="speed-labels"><small>{translate(language, "slow")}</small><small>{translate(language, "fast")}</small></span>
+              </label>
             </div>
             {!canPreviewQuadCastS && <p className="control-warning">Устройство найдено, но HID Usage Page не совпадает с ожидаемой 0xFF90. Отправка команд заблокирована.</p>}
             <div className="control-actions">
               <button className="primary-button" onClick={() => void startQuadCastPreview()} disabled={!canPreviewQuadCastS || lightingBusy}>
-                {lightingBusy ? "Применяем..." : lightingActive ? "Применить новые цвета" : "Запустить RGB preview"}
+                {lightingBusy ? translate(language, "applying") : lightingActive ? translate(language, "applyColors") : translate(language, "startPreview")}
               </button>
-              <button className="secondary-button" onClick={() => void stopQuadCastPreview()} disabled={!lightingActive || lightingBusy}>Остановить preview</button>
+              <button className="secondary-button" onClick={() => void stopQuadCastPreview()} disabled={!lightingActive || lightingBusy}>{translate(language, "stopPreview")}</button>
             </div>
             {lightingMessage && <p className={`control-message ${lightingActive ? "success" : ""}`}>{lightingMessage}</p>}
             <p className="control-footnote">Важно: это первая экспериментальная реализация. Перед тестом закрой HyperX NGENUITY, OpenRGB и другие программы управления микрофоном. На твоём экземпляре нужно проверить, что цвета меняются правильно и возвращаются в ожидаемое состояние после остановки. Команды сохранения, прошивки и настройки аудио не реализованы.</p>
@@ -413,20 +482,20 @@ export default function App() {
         </section>}
 
         {viewMode === "catalog" && selectedCartridge && <section className="details-panel">
-          <div className="details-title"><div><div className="eyebrow">КАРТОЧКА МОДЕЛИ</div><h2>{selectedCartridge.manufacturer} {selectedCartridge.model}</h2></div><span className="read-only-tag">ТОЛЬКО ИНФОРМАЦИЯ</span></div>
+          <div className="details-title"><div><div className="eyebrow">{translate(language, "modelCard")}</div><h2>{selectedCartridge.manufacturer} {selectedCartridge.model}</h2></div><span className="read-only-tag">ТОЛЬКО ИНФОРМАЦИЯ</span></div>
           <div className="details-grid">
             <div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selectedCartridge.manufacturer}</strong></div>
-            <div><span>КАТЕГОРИЯ</span><strong>{categoryLabel(selectedCartridge.category)}</strong></div>
+            <div><span>КАТЕГОРИЯ</span><strong>{categoryLabel(selectedCartridge.category, language)}</strong></div>
             <div><span>USB VID:PID</span><strong>{cartridgeUsbIds(selectedCartridge)}</strong></div>
             <div><span>ID КАРТОЧКИ</span><strong>{selectedCartridge.id}</strong></div>
-            <div><span>ИДЕНТИФИКАЦИЯ</span><strong>{cartridgeIdentityLabel(selectedCartridge)}</strong></div>
-            <div><span>СТАТУС ПРОТОКОЛА</span><strong>{cartridgeProtocolLabel(selectedCartridge)}</strong></div>
+            <div><span>ИДЕНТИФИКАЦИЯ</span><strong>{cartridgeIdentityLabel(selectedCartridge, language)}</strong></div>
+            <div><span>СТАТУС ПРОТОКОЛА</span><strong>{cartridgeProtocolLabel(selectedCartridge, language)}</strong></div>
             <div><span>ПРОВЕРЕНО ВЕРСИЙ ЖЕЛЕЗА</span><strong>{selectedCartridge.protocol.tested_hardware_revisions.length}</strong></div>
           </div>
           <div className="notice-row"><ShieldCheck size={16} /><span>{selectedCartridge.identification.notes} {selectedCartridge.protocol.notes}</span></div>
           {selectedCartridge.capabilities.length > 0 && <div className="catalog-capabilities">
             <div className="eyebrow">ЗАЯВЛЕННЫЕ ВОЗМОЖНОСТИ</div>
-            <div className="device-meta">{selectedCartridge.capabilities.map((capability) => <span key={capability.id}>{capability.label} · {capability.metadata?.control_verified === true ? "управление проверено" : "управление не проверено"}</span>)}</div>
+            <div className="device-meta">{selectedCartridge.capabilities.map((capability) => <span key={capability.id}>{capability.label} · {capability.metadata?.control_verified === true ? translate(language, "controlVerified") : translate(language, "controlUnverified")}</span>)}</div>
             <p>Наличие возможности в описании не означает, что Peripheral Hub умеет её менять.</p>
           </div>}
           <div className="catalog-sources">
@@ -452,14 +521,15 @@ function renderDeviceCard(
   selected: CatalogItem | null,
   selectedKey: string | null,
   onSelect: (key: string) => void,
+  language: LanguageCode,
 ) {
   const Icon = categoryIcon(device.category);
   const active = deviceKey(device) === (selected ? deviceKey(selected) : selectedKey);
   return <button key={deviceKey(device)} className={`device-card ${active ? "selected" : ""}`} onClick={() => onSelect(deviceKey(device))}>
-    <div className="card-top"><span className="connected-label"><span className="tiny-dot" /> ОБНАРУЖЕНО</span><span className="card-ellipsis">···</span></div>
+    <div className="card-top"><span className="connected-label"><span className="tiny-dot" /> {translate(language, "detected")}</span><span className="card-ellipsis">···</span></div>
     <div className="device-art"><div className="device-glow" /><Icon size={64} strokeWidth={1.15} /></div>
     <div className="device-info"><div className="device-maker">{device.manufacturerName}</div><h3>{device.displayName}</h3><div className="device-meta"><span>{hex(device.vendor_id)}:{hex(device.product_id)}</span><span>{device.interfaceCount} HID-интерфейс(а)</span></div></div>
-    <div className="card-footer"><span className="support-tag"><Waves size={13} /> {device.cartridge ? `${deviceIdentityLabel(device)} · ${deviceProtocolLabel(device)}` : device.support === "identified" ? "Название обнаружено · протокол не проверен" : "Неизвестное HID-устройство"}</span><ChevronRight size={17} /></div>
+    <div className="card-footer"><span className="support-tag"><Waves size={13} /> {device.cartridge ? `${cartridgeIdentityLabel(device.cartridge, language)} · ${cartridgeProtocolLabel(device.cartridge, language)}` : device.support === "identified" ? translate(language, "nameDetectedUnverified") : translate(language, "unknownHid")}</span><ChevronRight size={17} /></div>
   </button>;
 }
 
@@ -467,13 +537,14 @@ function renderCartridgeCard(
   cartridge: DeviceCartridge,
   selectedId: string | null,
   onSelect: (id: string) => void,
+  language: LanguageCode,
 ) {
   const Icon = categoryIcon(cartridge.category);
   const active = cartridge.id === selectedId;
   return <button key={cartridge.id} className={`device-card ${active ? "selected" : ""}`} onClick={() => onSelect(cartridge.id)}>
-    <div className="card-top"><span className="catalog-label"><BookOpen size={12} /> В БАЗЕ</span><span className="card-ellipsis">···</span></div>
+    <div className="card-top"><span className="catalog-label"><BookOpen size={12} /> {translate(language, "inDatabase")}</span><span className="card-ellipsis">···</span></div>
     <div className="device-art"><div className="device-glow" /><Icon size={64} strokeWidth={1.15} /></div>
-    <div className="device-info"><div className="device-maker">{cartridge.manufacturer}</div><h3>{cartridge.model}</h3><div className="device-meta"><span>{cartridgeUsbIds(cartridge)}</span><span>{categoryLabel(cartridge.category)}</span></div></div>
-    <div className="card-footer"><span className="support-tag"><ShieldCheck size={13} /> {cartridgeIdentityLabel(cartridge)} · {cartridgeProtocolLabel(cartridge)}</span><ChevronRight size={17} /></div>
+    <div className="device-info"><div className="device-maker">{cartridge.manufacturer}</div><h3>{cartridge.model}</h3><div className="device-meta"><span>{cartridgeUsbIds(cartridge)}</span><span>{categoryLabel(cartridge.category, language)}</span></div></div>
+    <div className="card-footer"><span className="support-tag"><ShieldCheck size={13} /> {cartridgeIdentityLabel(cartridge, language)} · {cartridgeProtocolLabel(cartridge, language)}</span><ChevronRight size={17} /></div>
   </button>;
 }
