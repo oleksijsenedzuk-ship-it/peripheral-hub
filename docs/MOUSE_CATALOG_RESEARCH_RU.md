@@ -41,6 +41,44 @@
 
 Некоторые идентификаторы могут относиться к отдельному подключению, аппаратной ревизии или беспроводному USB-приёмнику. Совпадение VID/PID само по себе не доказывает точную розничную модель. Перед повышением статуса нужно проверить конкретный экземпляр и его режим подключения, а перед включением записи — изучить точный протокол, сделать allowlist, native encoder, тесты и аппаратную проверку.
 
+
+## Дополнительные Razer-кандидаты из OpenRazer
+
+В beta preview добавлены 26 отдельных Razer-карточек на основе таблицы устройств в README проекта OpenRazer. Использован pinned commit `d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd`.
+
+| Модель | USB VID:PID |
+|---|---|
+| Razer DeathAdder V2 | 1532:0084 |
+| Razer DeathAdder V2 Pro | 1532:007C, 1532:007D |
+| Razer DeathAdder V3 | 1532:00B2 |
+| Razer DeathAdder V3 Pro | 1532:00B6, 1532:00B7, 1532:00C2, 1532:00C3 |
+| Razer DeathAdder V4 Pro | 1532:00BE, 1532:00BF |
+| Razer Viper Ultimate | 1532:007A, 1532:007B |
+| Razer Viper V2 Pro | 1532:00A5, 1532:00A6 |
+| Razer Viper V3 Pro | 1532:00C0, 1532:00C1 |
+| Razer Viper V4 Pro | 1532:00E5, 1532:00E6 |
+| Razer Viper Mini | 1532:008A |
+| Razer Basilisk V3 | 1532:0099 |
+| Razer Basilisk V3 Pro | 1532:00AA, 1532:00AB |
+| Razer Basilisk V3 Pro 35K | 1532:00CC, 1532:00CD |
+| Razer Naga V2 Pro | 1532:00A7, 1532:00A8 |
+| Razer Orochi V2 | 1532:0094, 1532:0095 |
+| Razer Cobra Pro | 1532:00AF, 1532:00B0 |
+| Razer Basilisk X HyperSpeed | 1532:0083 |
+| Razer Basilisk V2 | 1532:0085 |
+| Razer Naga Trinity | 1532:0067 |
+| Razer Naga X | 1532:0096 |
+| Razer Pro Click V2 | 1532:00D0, 1532:00D1 |
+| Razer DeathAdder V3 HyperSpeed | 1532:00C4, 1532:00C5 |
+| Razer Basilisk V3 X HyperSpeed | 1532:00B9 |
+| Razer DeathAdder Essential | 1532:006E |
+| Razer DeathAdder Elite | 1532:005C |
+| Razer Basilisk | 1532:0064 |
+
+Эти IDs использованы только как факты идентификации из опубликованного списка. OpenRazer — Linux-side project; его запись о поддержке не означает поддержку Peripheral Hub или Windows. Код и драйверы OpenRazer не копировались. Все 26 профилей остаются `candidate` / `unverified`, без адаптера и без write capabilities.
+
+Источник: [OpenRazer README at pinned commit](https://github.com/openrazer/openrazer/blob/d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd/README.md).
+
 ## Основной upstream источник
 
 - [libratbag README](https://github.com/libratbag/libratbag/blob/f77322f9c8fa3d6ef27685628a5bed8080954ac9/README.md)

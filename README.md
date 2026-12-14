@@ -14,7 +14,7 @@ Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The b
 - [x] Device categories, searchable connected-device list and offline device-library view
 - [x] Versioned JSON device-profile schema with automatic cartridge loading
 - [x] Three initial physical-device profiles based on descriptor-only inventory
-- [x] 36 mouse identification candidates sourced from libratbag (control unverified; includes 24 new profiles)
+- [x] 62 external mouse identification candidates: 36 from libratbag and 26 from OpenRazer (all control unverified)
 - [x] Catalog validation in CI for IDs, evidence and status fields
 - [x] Research references, profile template and community contribution workflow
 - [x] Windows GitHub Actions build workflow
