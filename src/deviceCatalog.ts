@@ -22,7 +22,7 @@ function usbId(device: HidDevice): string {
 
 function classify(device: HidDevice): Category {
   const text = `${device.manufacturer ?? ""} ${device.product ?? ""}`.toLowerCase();
-  if (/quadcast|microphone|mic\\b/.test(text)) return "microphone";
+  if (/quadcast|microphone|mic\b/.test(text)) return "microphone";
   if (/keyboard|keypad|spc gear/.test(text)) return "keyboard";
   if (/mouse|attack shark|logitech|razer|steelseries/.test(text)) return "mouse";
   return "other";
