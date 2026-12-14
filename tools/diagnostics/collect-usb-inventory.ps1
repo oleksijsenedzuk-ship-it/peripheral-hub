@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern("^[a-zA-Z0-9_-]{1,30}$")]
+    [ValidatePattern("^[a-zA-Z0-9._-]{1,30}$")]
     [string]$Label = "scan"
 )
 
