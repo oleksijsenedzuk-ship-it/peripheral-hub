@@ -27,11 +27,14 @@
     "status": "unverified",
     "adapter": null,
     "tested_hardware_revisions": [],
-    "notes": "Обнаружение обоих транспортов подтверждено изолированными тестами. Протокол настройки Peripheral Hub не реализован и не проверен. Не отправлять DPI/RGB/feature-report команды до изучения официального ПО и проверки на физическом экземпляре.",
+    "notes": "Дополнительное исследование: ATTACK SHARK Configurator (GPL-3.0) описывает G3 PRO как BK family B, model code 0x0E, wired PID 0x212C, shared 2.4 GHz receiver PID 0xFA60, BLE VID/PID 0x045E:0x000E, 8 DPI stages and polling candidates 125/250/500/1000 Hz. Its README explicitly says only X6 was verified on real hardware by the maintainer; every other model including G3 PRO is untested, and Windows support in that release had not been tested on real hardware. Family-B protocol document says the protocol was reverse-engineered statically and nothing was executed. These values are research leads only: no DPI/polling/RGB/button writes are implemented or authorized in Peripheral Hub. Do not copy GPL-3.0 code into this MIT repository.",
     "sources": [
       "Локальные изолированные USB-инвентаризации, предоставленные владельцем, 2026-12-14 (wired и 2.4 GHz)",
       "https://attackshark.com/products/attack-shark-g3-tri-mode-wireless-gaming-mouse-with-charge-dock-25000-dpi-ultra-lightweight",
-      "https://github.com/lucasbrito-wdt/attack-shark-configurator (проверять совместимость и лицензию; G3 PRO в проекте помечена как untested)"
+      "https://github.com/lucasbrito-wdt/attack-shark-configurator (проверять совместимость и лицензию; G3 PRO в проекте помечена как untested)",
+      "https://github.com/lucasbrito-wdt/attack-shark-configurator (GPL-3.0; G3 PRO model table is untested)",
+      "https://github.com/lucasbrito-wdt/attack-shark-configurator/blob/main/crates/shark-core/src/platform/bk/registry.rs",
+      "https://github.com/lucasbrito-wdt/attack-shark-configurator/blob/main/docs/protocol/family-b.md (static reverse engineering; nothing executed)"
     ]
   },
   "capabilities": [
@@ -42,7 +45,10 @@
       "persistent": true,
       "metadata": {
         "evidence": "manufacturer_specification",
-        "control_verified": false
+        "control_verified": false,
+        "upstream_profile_status": "untested",
+        "upstream_model_code": "0x0E",
+        "peripheral_hub_control_enabled": false
       }
     },
     {
@@ -52,7 +58,10 @@
       "persistent": true,
       "metadata": {
         "evidence": "manufacturer_specification",
-        "control_verified": false
+        "control_verified": false,
+        "upstream_profile_status": "untested",
+        "upstream_model_code": "0x0E",
+        "peripheral_hub_control_enabled": false
       }
     }
   ]

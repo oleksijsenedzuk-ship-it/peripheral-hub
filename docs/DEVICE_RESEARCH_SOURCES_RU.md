@@ -192,3 +192,36 @@
 Источник: https://github.com/colaquecez/quadcast-control/blob/main/PROTOCOL.md
 
 В Peripheral Hub реализован только экспериментальный live preview через HID Feature Reports. Он не использует flash-save последовательность, не отправляет аудио-команды и не распространяет поддержку на Kingston QuadCast S или другие модели. Встроенная проверка допускает только HP VID/PID `03F0:028C` и Usage Page `0xFF90`. До локального теста владельца протокол остаётся `unverified`.
+
+
+## Дополнительное исследование Attack Shark G3 Pro и BK family B — 14 декабря 2026
+
+Репозиторий ATTACK SHARK Configurator:
+https://github.com/lucasbrito-wdt/attack-shark-configurator
+
+Лицензия upstream-репозитория: **GPL-3.0**. Он используется здесь только как исследовательский источник; реализация, библиотеки и исходные файлы в MIT-кодовую базу Peripheral Hub не копируются.
+
+README проекта делает важную оговорку: только X6 проверена сопровождающим на реальном устройстве. Все остальные перечисленные модели, включая G3 PRO, помечены untested; Windows-поддержка в описанной версии также новая и ещё не проверялась на реальном железе.
+
+В таблице `crates/shark-core/src/platform/bk/registry.rs` для G3 PRO указано:
+- семейство BK family B;
+- внутренний код модели `0x0E`;
+- проводной PID `1D57:212C`;
+- 2.4 GHz receiver PID `1D57:FA60` (общий для семейства);
+- BLE VID/PID `045E:000E`;
+- 8 DPI stages и профильные кандидаты polling 125 / 250 / 500 / 1000 Hz.
+
+В `docs/protocol/family-b.md` сказано, что семейный протокол получен статическим анализом vendor configurator; раздел прямо помечен как «Nothing was executed». Поэтому сведения о DPI-таблице, feature values и пакетах — не доказательство работы на G3 Pro пользователя.
+
+### Решение Peripheral Hub
+
+- Локальные Wired и 2.4 GHz идентификаторы пользователя остаются подтверждёнными изолированной USB-инвентаризацией.
+- Внешняя запись модели G3 PRO и внутренний код `0x0E` добавлены как исследовательские сведения.
+- BLE `045E:000E` не добавляется в локальные подтверждённые подключения: пользовательский BLE-тест не выполнялся.
+- DPI, polling, RGB док-станции, кнопки и макросы остаются выключенными.
+- Следующий шаг — сверить официальное ПО G3 Pro и тестовый экземпляр, начиная с descriptor/read-only проверки. До этого неизвестные Output/Feature Reports не отправлять.
+
+Источники:
+- https://github.com/lucasbrito-wdt/attack-shark-configurator
+- https://github.com/lucasbrito-wdt/attack-shark-configurator/blob/main/crates/shark-core/src/platform/bk/registry.rs
+- https://github.com/lucasbrito-wdt/attack-shark-configurator/blob/main/docs/protocol/family-b.md
