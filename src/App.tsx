@@ -6,7 +6,7 @@ import {
   Mouse, RefreshCw, Search, Settings2, ShieldCheck,
   Usb, Waves, X,
 } from "lucide-react";
-import { deviceIdentityLabel, deviceProtocolLabel, toCatalogItems, type CatalogItem } from "./deviceCatalog";
+import { deviceIdentityLabel, deviceProtocolLabel, hidInterfaceKey, toCatalogItems, type CatalogItem } from "./deviceCatalog";
 import { DEVICE_CARTRIDGES } from "./deviceKnowledgeBase";
 import type { Category, DeviceCartridge, HidDevice } from "./types";
 
@@ -73,6 +73,7 @@ export default function App() {
   const [category, setCategory] = useState<Category>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("connected");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedInterfaceKey, setSelectedInterfaceKey] = useState<string | null>(null);
   const [selectedCartridgeId, setSelectedCartridgeId] = useState<string | null>(
     DEVICE_CARTRIDGES[0]?.id ?? null,
   );
@@ -125,9 +126,14 @@ export default function App() {
   const selectedCartridge = visibleCartridges.find((cartridge) => cartridge.id === selectedCartridgeId)
     ?? visibleCartridges[0]
     ?? null;
+  const selectedInterface = selected
+    ? selected.interfaces.find((candidate) => hidInterfaceKey(candidate) === selectedInterfaceKey)
+      ?? selected.interfaces[0]
+      ?? selected
+    : null;
 
   const isQuadCastSController = selected?.vendor_id === 0x03F0 && selected.product_id === 0x028C;
-  const canPreviewQuadCastS = isQuadCastSController && selected?.usage_page === 0xFF90;
+  const canPreviewQuadCastS = isQuadCastSController && selectedInterface?.usage_page === 0xFF90;
 
   const verifiedProtocolCount = DEVICE_CARTRIDGES.filter(
     (cartridge) => cartridge.protocol.status === "verified",
@@ -148,9 +154,9 @@ export default function App() {
         target: {
           vendorId: selected.vendor_id,
           productId: selected.product_id,
-          interfaceNumber: selected.interface_number,
-          usagePage: selected.usage_page,
-          usage: selected.usage,
+          interfaceNumber: selectedInterface?.interface_number ?? selected.interface_number,
+          usagePage: selectedInterface?.usage_page ?? selected.usage_page,
+          usage: selectedInterface?.usage ?? selected.usage,
         },
         upper: parseColor(upperRgb),
         lower: parseColor(lowerRgb),
@@ -163,7 +169,7 @@ export default function App() {
     } finally {
       setLightingBusy(false);
     }
-  }, [selected, canPreviewQuadCastS, upperRgb, lowerRgb]);
+  }, [selected, selectedInterface, canPreviewQuadCastS, upperRgb, lowerRgb]);
 
   const stopQuadCastPreview = useCallback(async () => {
     setLightingBusy(true);
@@ -179,11 +185,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (lightingActive && (!isQuadCastSController || viewMode !== "connected")) {
+    if (lightingActive && (!isQuadCastSController || !canPreviewQuadCastS || viewMode !== "connected")) {
       void invoke("stop_quadcast_s_rgb_preview")
         .finally(() => setLightingActive(false));
     }
-  }, [selectedKey, lightingActive, isQuadCastSController, viewMode]);
+  }, [selectedKey, selectedInterfaceKey, lightingActive, isQuadCastSController, canPreviewQuadCastS, viewMode]);
 
   useEffect(() => {
     if (!lightingActive) return;
@@ -333,8 +339,16 @@ export default function App() {
             <div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selected.manufacturerName}</strong></div>
             <div><span>USB VID</span><strong>{hex(selected.vendor_id)}</strong></div>
             <div><span>USB PID</span><strong>{hex(selected.product_id)}</strong></div>
-            <div><span>USAGE PAGE / USAGE</span><strong>{selected.usage_page === null ? "—" : hex(selected.usage_page)} / {selected.usage === null ? "—" : hex(selected.usage)}</strong></div>
+            <div><span>USAGE PAGE / USAGE</span><strong>{selectedInterface?.usage_page === null || selectedInterface?.usage_page === undefined ? "—" : hex(selectedInterface.usage_page)} / {selectedInterface?.usage === null || selectedInterface?.usage === undefined ? "—" : hex(selectedInterface.usage)}</strong></div>
             <div><span>HID ИНТЕРФЕЙСЫ</span><strong>{selected.interfaceNumbers.join(", ")} ({selected.interfaceCount})</strong></div>
+            {selected.interfaces.length > 1 && <div className="interface-picker-wrap">
+              <span>ТОЧНАЯ HID-КОЛЛЕКЦИЯ ДЛЯ УПРАВЛЕНИЯ</span>
+              <select className="interface-picker" value={selectedInterface ? hidInterfaceKey(selectedInterface) : ""} onChange={(event) => setSelectedInterfaceKey(event.target.value)}>
+                {selected.interfaces.map((candidate) => <option key={hidInterfaceKey(candidate)} value={hidInterfaceKey(candidate)}>
+                  Interface {candidate.interface_number} · Page {candidate.usage_page === null ? "—" : hex(candidate.usage_page)} · Usage {candidate.usage === null ? "—" : hex(candidate.usage)}
+                </option>)}
+              </select>
+            </div>}
             {selected.cartridge && <>
               <div><span>КАРТОЧКА КАТАЛОГА</span><strong>{selected.cartridge.id}</strong></div>
               <div><span>РОЛЬ USB</span><strong>{selected.matchedUsbId?.role ?? "Не указана"}</strong></div>

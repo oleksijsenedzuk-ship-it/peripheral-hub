@@ -9,6 +9,8 @@ export type CatalogItem = HidDevice & {
   support: "identified" | "unknown";
   interfaceNumbers: number[];
   interfaceCount: number;
+  /** Distinct HID collections retained so a control adapter can select the exact interface. */
+  interfaces: HidDevice[];
   identityKey: string;
   cartridge: DeviceCartridge | null;
   matchedUsbId: DeviceUsbMatch | null;
@@ -78,6 +80,19 @@ export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
     const existing = groups.get(identityKey);
 
     if (existing) {
+      const knownCollection = existing.interfaces.some((candidate) =>
+        candidate.interface_number === device.interface_number
+        && candidate.usage_page === device.usage_page
+        && candidate.usage === device.usage
+      );
+      if (!knownCollection) {
+        existing.interfaces.push(device);
+        existing.interfaces.sort((a, b) =>
+          a.interface_number - b.interface_number
+          || (a.usage_page ?? -1) - (b.usage_page ?? -1)
+          || (a.usage ?? -1) - (b.usage ?? -1)
+        );
+      }
       if (!existing.interfaceNumbers.includes(device.interface_number)) {
         existing.interfaceNumbers.push(device.interface_number);
         existing.interfaceNumbers.sort((a, b) => a - b);
@@ -96,6 +111,7 @@ export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
         : "unknown",
       interfaceNumbers: [device.interface_number],
       interfaceCount: 1,
+      interfaces: [device],
       identityKey,
       cartridge,
       matchedUsbId: matched?.usbMatch ?? null,
@@ -127,4 +143,9 @@ export function deviceProtocolLabel(item: CatalogItem): string {
     case "template": return "Только шаблон";
     default: return "Профиль управления отсутствует";
   }
+}
+
+/** Stable key for choosing one exact HID collection on a composite device. */
+export function hidInterfaceKey(device: HidDevice): string {
+  return `${device.interface_number}:${device.usage_page ?? "none"}:${device.usage ?? "none"}`;
 }
