@@ -11,9 +11,12 @@ Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The c
 - [x] Tauri 2 desktop shell
 - [x] React / TypeScript UI
 - [x] Rust HID enumeration through `hidapi`
-- [x] Device categories and a searchable connected-device list
-- [x] Versioned JSON device-profile schema
-- [x] Initial QuadCast S profile template (USB IDs intentionally not asserted)
+- [x] Device categories, searchable connected-device list and offline device-library view
+- [x] Versioned JSON device-profile schema with automatic cartridge loading
+- [x] Three initial physical-device profiles based on descriptor-only inventory
+- [x] 12 additional mouse identification candidates sourced from libratbag (control unverified)
+- [x] Catalog validation in CI for IDs, evidence and status fields
+- [x] Research references, profile template and community contribution workflow
 - [x] Windows GitHub Actions build workflow
 - [ ] Verified HyperX QuadCast S RGB driver
 - [ ] Verified Attack Shark G3 Pro configuration driver
@@ -73,7 +76,7 @@ docs/                        Architecture and contribution notes
 
 ## Device profile safety
 
-A cartridge is declarative data, not executable code. Profiles must never run arbitrary commands, scripts, DLLs, or shell snippets. A profile marked `unverified` is display-only. Enabling writes requires a reviewed Rust protocol adapter, input validation, packet-length limits, and physical-device tests.
+A cartridge is declarative data, not executable code. Profiles must never run arbitrary commands, scripts, DLLs, or shell snippets. A profile whose `protocol.status` is `template` or `unverified` is display-only. The separate identification status describes whether a model match comes from a tested sample, a shared family ID or an external candidate. Enabling writes requires a reviewed Rust protocol adapter, input validation, packet-length limits, and physical-device tests.
 
 The QuadCast S profile included here is a **metadata/template entry only**. It does not claim that a particular VID/PID or command sequence matches every hardware revision. Read the actual IDs from the target PC and record the hardware revision before implementing the adapter.
 

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "manufacturer.model-name",
+  "manufacturer": "Manufacturer",
+  "model": "Exact retail model",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Explain the model-to-USB-ID evidence and any ambiguity."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x0000",
+        "pid": "0x0000",
+        "role": "Replace with observed or documented connection/interface role."
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "No Peripheral Hub protocol adapter has been verified for this model/revision.",
+    "sources": [
+      "REPLACE_WITH_SOURCE_URL"
+    ]
+  },
+  "capabilities": []
+}
