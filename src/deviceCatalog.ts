@@ -34,6 +34,11 @@ const KNOWN_USB_DEVICES: Record<string, KnownUsbDevice> = {
     manufacturerName: "HyperX",
     category: "microphone",
   },
+  "0C45:8508": {
+    displayName: "SPC Gear keyboard — exact model unconfirmed",
+    manufacturerName: "SPC Gear",
+    category: "keyboard",
+  },
 };
 
 function usbId(device: HidDevice): string {
