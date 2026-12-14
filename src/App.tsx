@@ -156,7 +156,7 @@ export default function App() {
           productId: selected.product_id,
           interfaceNumber: selectedInterface?.interface_number ?? selected.interface_number,
           usagePage: selectedInterface?.usage_page ?? selected.usage_page,
-          usage: selectedInterface?.usage ?? selected.usage,
+          usage: selectedInterface ? selectedInterface.usage : selected.usage,
         },
         upper: parseColor(upperRgb),
         lower: parseColor(lowerRgb),
@@ -343,7 +343,22 @@ export default function App() {
             <div><span>HID ИНТЕРФЕЙСЫ</span><strong>{selected.interfaceNumbers.join(", ")} ({selected.interfaceCount})</strong></div>
             {selected.interfaces.length > 1 && <div className="interface-picker-wrap">
               <span>ТОЧНАЯ HID-КОЛЛЕКЦИЯ ДЛЯ УПРАВЛЕНИЯ</span>
-              <select className="interface-picker" value={selectedInterface ? hidInterfaceKey(selectedInterface) : ""} onChange={(event) => setSelectedInterfaceKey(event.target.value)}>
+              <select className="interface-picker" value={selectedInterface ? hidInterfaceKey(selectedInterface) : ""} disabled={lightingBusy} onChange={(event) => {
+                const nextKey = event.target.value;
+                if (lightingActive) {
+                  setLightingBusy(true);
+                  void invoke("stop_quadcast_s_rgb_preview")
+                    .then(() => {
+                      setLightingActive(false);
+                      setLightingMessage("RGB preview остановлен перед сменой HID-интерфейса.");
+                      setSelectedInterfaceKey(nextKey);
+                    })
+                    .catch((reason) => setLightingMessage(reason instanceof Error ? reason.message : String(reason)))
+                    .finally(() => setLightingBusy(false));
+                } else {
+                  setSelectedInterfaceKey(nextKey);
+                }
+              }}>
                 {selected.interfaces.map((candidate) => <option key={hidInterfaceKey(candidate)} value={hidInterfaceKey(candidate)}>
                   Interface {candidate.interface_number} · Page {candidate.usage_page === null ? "—" : hex(candidate.usage_page)} · Usage {candidate.usage === null ? "—" : hex(candidate.usage)}
                 </option>)}
