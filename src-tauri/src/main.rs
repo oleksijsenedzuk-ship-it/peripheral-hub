@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod device_control;
+
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,7 +47,13 @@ fn list_hid_devices() -> Result<Vec<HidDeviceRecord>, String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![list_hid_devices])
+        .manage(device_control::ControlRuntime::default())
+        .invoke_handler(tauri::generate_handler![
+            list_hid_devices,
+            device_control::start_quadcast_s_rgb_preview,
+            device_control::stop_quadcast_s_rgb_preview,
+            device_control::get_quadcast_s_rgb_preview_status
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Peripheral Hub");
 }

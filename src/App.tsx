@@ -80,6 +80,11 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastScan, setLastScan] = useState<Date | null>(null);
+  const [upperRgb, setUpperRgb] = useState("#A56BFF");
+  const [lowerRgb, setLowerRgb] = useState("#7A45C5");
+  const [lightingActive, setLightingActive] = useState(false);
+  const [lightingBusy, setLightingBusy] = useState(false);
+  const [lightingMessage, setLightingMessage] = useState<string | null>(null);
 
   const scan = useCallback(async () => {
     setLoading(true);
@@ -121,9 +126,65 @@ export default function App() {
     ?? visibleCartridges[0]
     ?? null;
 
+  const isQuadCastSController = selected?.vendor_id === 0x03F0 && selected.product_id === 0x028C;
+  const canPreviewQuadCastS = isQuadCastSController && selected?.usage_page === 0xFF90;
+
   const verifiedProtocolCount = DEVICE_CARTRIDGES.filter(
     (cartridge) => cartridge.protocol.status === "verified",
   ).length;
+
+  const startQuadCastPreview = useCallback(async () => {
+    if (!selected || !canPreviewQuadCastS) return;
+    const parseColor = (value: string) => ({
+      red: Number.parseInt(value.slice(1, 3), 16),
+      green: Number.parseInt(value.slice(3, 5), 16),
+      blue: Number.parseInt(value.slice(5, 7), 16),
+    });
+
+    setLightingBusy(true);
+    setLightingMessage(null);
+    try {
+      await invoke("start_quadcast_s_rgb_preview", {
+        target: {
+          vendorId: selected.vendor_id,
+          productId: selected.product_id,
+          interfaceNumber: selected.interface_number,
+          usagePage: selected.usage_page,
+          usage: selected.usage,
+        },
+        upper: parseColor(upperRgb),
+        lower: parseColor(lowerRgb),
+      });
+      setLightingActive(true);
+      setLightingMessage("Предпросмотр RGB передаётся микрофону. Изменения не сохраняются во flash.");
+    } catch (reason) {
+      setLightingActive(false);
+      setLightingMessage(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setLightingBusy(false);
+    }
+  }, [selected, canPreviewQuadCastS, upperRgb, lowerRgb]);
+
+  const stopQuadCastPreview = useCallback(async () => {
+    setLightingBusy(true);
+    try {
+      await invoke("stop_quadcast_s_rgb_preview");
+      setLightingActive(false);
+      setLightingMessage("Передача RGB-предпросмотра остановлена.");
+    } catch (reason) {
+      setLightingMessage(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setLightingBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (lightingActive && !isQuadCastSController) {
+      void invoke("stop_quadcast_s_rgb_preview")
+        .finally(() => setLightingActive(false));
+    }
+  }, [selectedKey, lightingActive, isQuadCastSController]);
+
   const candidateCount = DEVICE_CARTRIDGES.filter(
     (cartridge) => cartridge.identification.status === "candidate",
   ).length;
@@ -254,6 +315,26 @@ export default function App() {
             </>}
           </div>
           <div className="notice-row"><ShieldCheck size={16} /><span>{selected.cartridge ? `${selected.cartridge.identification.notes} ${selected.cartridge.protocol.notes}` : "Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются. HID-интерфейсы с одинаковыми USB ID и названиями объединяются; различение двух одинаковых физических устройств добавим отдельно."}</span></div>
+          {isQuadCastSController && <div className="control-panel">
+            <div className="control-panel-heading">
+              <div><div className="eyebrow">ЭКСПЕРИМЕНТАЛЬНЫЙ АДАПТЕР</div><h3>Подсветка HyperX QuadCast S</h3></div>
+              <span className={`control-state ${lightingActive ? "active" : ""}`}>{lightingActive ? "PREVIEW ACTIVE" : "NOT RUNNING"}</span>
+            </div>
+            <p className="control-description">Публично описанный протокол для HP-контроллера 03F0:028C. Можно отдельно выбрать верхнюю и нижнюю зоны. Изменения передаются временным прямым режимом и не записываются во flash-память.</p>
+            <div className="control-color-row">
+              <label className="color-control"><span>Верхняя зона</span><input type="color" value={upperRgb} onChange={(event) => setUpperRgb(event.target.value)} disabled={lightingBusy} /></label>
+              <label className="color-control"><span>Нижняя зона</span><input type="color" value={lowerRgb} onChange={(event) => setLowerRgb(event.target.value)} disabled={lightingBusy} /></label>
+            </div>
+            {!canPreviewQuadCastS && <p className="control-warning">Устройство найдено, но HID Usage Page не совпадает с ожидаемой 0xFF90. Отправка команд заблокирована.</p>}
+            <div className="control-actions">
+              <button className="primary-button" onClick={() => void startQuadCastPreview()} disabled={!canPreviewQuadCastS || lightingBusy}>
+                {lightingBusy ? "Применяем..." : lightingActive ? "Применить новые цвета" : "Запустить RGB preview"}
+              </button>
+              <button className="secondary-button" onClick={() => void stopQuadCastPreview()} disabled={!lightingActive || lightingBusy}>Остановить preview</button>
+            </div>
+            {lightingMessage && <p className={`control-message ${lightingActive ? "success" : ""}`}>{lightingMessage}</p>}
+            <p className="control-footnote">Важно: это первая экспериментальная реализация. На твоём экземпляре нужно проверить, что цвета меняются правильно и возвращаются в ожидаемое состояние после остановки. Команды сохранения, прошивки и настройки аудио не реализованы.</p>
+          </div>}
         </section>}
 
         {viewMode === "catalog" && selectedCartridge && <section className="details-panel">

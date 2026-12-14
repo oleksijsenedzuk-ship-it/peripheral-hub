@@ -4,7 +4,7 @@
 
 **Initial MVP scope:** gaming mice, keyboards, and microphones. Headsets and racing wheels are deferred to later releases and currently appear under “Other devices”.
 
-Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The current MVP focuses on safe HID discovery and the device-catalog foundation. It does **not** send configuration packets yet: device protocols must be reverse-engineered and hardware-verified before write operations are enabled.
+Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The current MVP focuses on safe HID discovery, a community device catalogue and carefully allowlisted device adapters. The first experimental write path is a temporary HyperX QuadCast S (HP controller) RGB preview; it is not hardware-verified on the author's unit and does not save to device flash. Other device writes remain disabled until their protocols are verified.
 
 ## Current status
 
@@ -18,7 +18,7 @@ Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The c
 - [x] Catalog validation in CI for IDs, evidence and status fields
 - [x] Research references, profile template and community contribution workflow
 - [x] Windows GitHub Actions build workflow
-- [ ] Verified HyperX QuadCast S RGB driver
+- [x] Experimental HyperX QuadCast S (HP 03F0:028C) two-zone RGB live preview adapter (awaiting hardware verification)
 - [ ] Verified Attack Shark G3 Pro configuration driver
 - [ ] Verified SPC Gear keyboard driver
 - [ ] USB capture / protocol analyzer / profile generator
@@ -78,7 +78,7 @@ docs/                        Architecture and contribution notes
 
 A cartridge is declarative data, not executable code. Profiles must never run arbitrary commands, scripts, DLLs, or shell snippets. A profile whose `protocol.status` is `template` or `unverified` is display-only. The separate identification status describes whether a model match comes from a tested sample, a shared family ID or an external candidate. Enabling writes requires a reviewed Rust protocol adapter, input validation, packet-length limits, and physical-device tests.
 
-The QuadCast S profile included here is a **metadata/template entry only**. It does not claim that a particular VID/PID or command sequence matches every hardware revision. Read the actual IDs from the target PC and record the hardware revision before implementing the adapter.
+The QuadCast S RGB preview is experimental and limited to the HP controller PID 03F0:028C with HID Usage Page 0xFF90. It uses a temporary direct-lighting stream only; flash saving, audio controls and other QuadCast revisions remain unsupported. The user's physical unit must still pass the documented test before the capability can be marked verified.
 
 ## Design goals
 

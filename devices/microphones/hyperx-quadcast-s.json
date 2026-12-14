@@ -29,13 +29,14 @@
   },
   "protocol": {
     "status": "unverified",
-    "adapter": null,
+    "adapter": "hyperx-quadcast-s-hp-rgb-preview-experimental",
     "tested_hardware_revisions": [],
-    "notes": "OpenHyperX описывает текущие QuadCast S feature-report операции как read-only чтение статуса. QuadcastRGB заявляет RGB-управление и включает 03F0:028C в список PID на Unix-like системах, но имеет лицензию GPL-2.0-only. Ни один источник не доказывает, что точная ревизия пользователя безопасно принимает RGB-запись через Peripheral Hub. Программа не отправляет Feature Reports.",
+    "notes": "Для HP controller PID 03F0:028C добавлен экспериментальный live RGB preview через HID Feature Reports (верхняя и нижняя зоны). Публичная документация описывает 64-байтовый direct-mode протокол; адаптер работает только при точном совпадении VID/PID, HID Usage Page 0xFF90 и интерфейса. Он циклически обновляет временный предпросмотр, не пишет во flash и не меняет аудионастройки. Эта реализация ещё не проверена на физическом экземпляре владельца; сохранить на устройстве пока нельзя.",
     "sources": [
       "Локальная изолированная USB-инвентаризация, предоставленная владельцем, 2026-12-14",
-      "https://github.com/chase-irql/OpenHyperX",
-      "https://github.com/Ors1mer/QuadcastRGB"
+      "https://github.com/colaquecez/quadcast-control/blob/main/PROTOCOL.md (QuadCast S direct RGB mode; community-verified, not yet Peripheral Hub hardware-verified)",
+      "https://github.com/Ors1mer/QuadcastRGB (HP controller PID allowlist; GPL-2.0-only project, used as research reference only)",
+      "https://github.com/chase-irql/OpenHyperX (read-only QuadCast S status through Feature Reports; GPL-3.0 project, used as research reference only)"
     ]
   },
   "capabilities": [
