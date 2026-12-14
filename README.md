@@ -106,3 +106,6 @@ Device metadata is data-driven. Vite automatically loads JSON cartridges from `d
 4. Run `npm run validate:catalog` and `npm run build`.
 
 The identification status is separate from protocol status. A family-shared VID/PID must be labelled as a family match, not as an exact model match. Cartridges contain declarative metadata only; they cannot execute scripts or send USB/HID reports.
+
+
+Research references and the evidence rules for adding new device profiles are documented in [Device Research Sources (RU)](docs/DEVICE_RESEARCH_SOURCES_RU.md).
