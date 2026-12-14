@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { LANGUAGES, localeTag, readSavedLanguage, translate, type LanguageCode } from "./i18n";
+import { effectLabel, preferenceText } from "./rgbEffects";
 import { invoke } from "@tauri-apps/api/core";
 import {
   Activity, AudioLines, BookOpen, Check, ChevronRight, CircleHelp, Cpu,
@@ -12,7 +13,7 @@ import { DEVICE_CARTRIDGES } from "./deviceKnowledgeBase";
 import type { Category, DeviceCartridge, HidDevice } from "./types";
 
 type ViewMode = "connected" | "catalog" | "settings";
-type RgbEffect = "static" | "breathing" | "spectrum" | "wave";
+type RgbEffect = "static" | "breathing" | "spectrum" | "wave" | "twinPulse" | "aurora" | "ember";
 
 const filters: { id: Category; labelKey: Parameters<typeof translate>[1]; icon: typeof Cpu }[] = [
   { id: "all", labelKey: "allDevices", icon: LayoutDashboard },
@@ -21,6 +22,14 @@ const filters: { id: Category; labelKey: Parameters<typeof translate>[1]; icon: 
   { id: "microphone", labelKey: "microphones", icon: Mic },
   { id: "other", labelKey: "otherDevices", icon: Usb },
 ];
+
+function readBooleanPreference(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function categoryIcon(category: Category) {
   switch (category) {
@@ -91,6 +100,8 @@ export default function App() {
   const [lightingEffect, setLightingEffect] = useState<RgbEffect>("static");
   const [lightingSpeed, setLightingSpeed] = useState(1);
   const [language, setLanguage] = useState<LanguageCode>(() => readSavedLanguage());
+  const [compactMode, setCompactMode] = useState(() => readBooleanPreference("peripheral-hub.compact-cards"));
+  const [reducedMotion, setReducedMotion] = useState(() => readBooleanPreference("peripheral-hub.reduce-motion"));
 
   const scan = useCallback(async () => {
     setLoading(true);
@@ -122,6 +133,15 @@ export default function App() {
       // The selected language still works for this session when storage is unavailable.
     }
   }, [language]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("peripheral-hub.compact-cards", String(compactMode));
+      window.localStorage.setItem("peripheral-hub.reduce-motion", String(reducedMotion));
+    } catch {
+      // Preferences remain active for this session if local storage is unavailable.
+    }
+  }, [compactMode, reducedMotion]);
 
   const visible = useMemo(() => devices.filter((device) => {
     const matchesCategory = category === "all" || device.category === category;
@@ -244,7 +264,7 @@ export default function App() {
   ).length;
 
   return (
-    <div className={`app-shell ${viewMode === "settings" ? "settings-active" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
+    <div className={`app-shell ${viewMode === "settings" ? "settings-active" : ""} ${compactMode ? "compact-mode" : ""} ${reducedMotion ? "reduce-motion" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
       <aside className="sidebar">
         <div className="brand-lockup">
           <div className="brand-mark"><Cpu size={21} strokeWidth={2.2} /></div>
@@ -280,7 +300,7 @@ export default function App() {
 
         <div className="sidebar-bottom">
           <div className="privacy-card"><ShieldCheck size={17} /><div><strong>{translate(language, "localControl")}</strong><span>{translate(language, "noCloud")}</span></div></div>
-          <div className="version-row"><span>PERIPHERAL HUB</span><span>ALPHA 0.1.0</span></div>
+          <div className="version-row"><span>PERIPHERAL HUB</span><span>BETA 0.2.0 · PREVIEW</span></div>
         </div>
       </aside>
 
@@ -312,6 +332,21 @@ export default function App() {
               <p>{translate(language, "languageUpdateNote")}</p>
             </div>
             <div className="settings-count">{translate(language, "languagesAvailable").replace("{count}", String(LANGUAGES.length))}</div>
+          </div>
+          <div className="settings-card preferences-card">
+            <div className="settings-copy">
+              <h3>{preferenceText(language, "visualHeading")}</h3>
+              <p>{preferenceText(language, "visualDescription")}</p>
+            </div>
+            <label className="preference-toggle">
+              <span><strong>{preferenceText(language, "compactTitle")}</strong><small>{preferenceText(language, "compactDescription")}</small></span>
+              <input type="checkbox" checked={compactMode} onChange={(event) => setCompactMode(event.target.checked)} />
+            </label>
+            <label className="preference-toggle">
+              <span><strong>{preferenceText(language, "motionTitle")}</strong><small>{preferenceText(language, "motionDescription")}</small></span>
+              <input type="checkbox" checked={reducedMotion} onChange={(event) => setReducedMotion(event.target.checked)} />
+            </label>
+            <div className="settings-count">{preferenceText(language, "savedLocally")}</div>
           </div>
           <button className="secondary-button settings-back" onClick={() => setViewMode("connected")}><Usb size={15} />{translate(language, "goConnected")}</button>
         </section>}
@@ -461,6 +496,9 @@ export default function App() {
                   <option value="breathing">{translate(language, "breathingEffect")}</option>
                   <option value="spectrum">{translate(language, "spectrumEffect")}</option>
                   <option value="wave">{translate(language, "waveEffect")}</option>
+                  <option value="twinPulse">{effectLabel("twinPulse", language)}</option>
+                  <option value="aurora">{effectLabel("aurora", language)}</option>
+                  <option value="ember">{effectLabel("ember", language)}</option>
                 </select>
               </label>
               <label className="effect-control speed-control">

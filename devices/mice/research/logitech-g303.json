@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "logitech.g303",
+  "manufacturer": "Logitech",
+  "model": "G303",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Внешний кандидат обнаружения: pinned-профиль libratbag связывает эту модель с указанными USB ID. Peripheral Hub не проверял эту модель на физическом экземпляре; аппаратная ревизия и возможные варианты подключения не подтверждены. Это не означает поддержку настройки."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x046D",
+        "pid": "0xC080",
+        "role": "USB identifier listed by libratbag (hidpp20 backend)"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "В исходном профиле libratbag указан backend hidpp20. Это только ориентир для будущего отдельного драйвера; код протокола не переносился. Peripheral Hub не отправляет команды этому устройству.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/f77322f9c8fa3d6ef27685628a5bed8080954ac9/data/devices/logitech-g303.device",
+      "https://github.com/libratbag/libratbag"
+    ]
+  }
+}
