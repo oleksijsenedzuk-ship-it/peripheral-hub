@@ -16,13 +16,13 @@ $rows = @(
 
         if ($instanceId -match 'VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})') {
             $vid = $Matches[1].ToUpperInvariant()
-            $pid = $Matches[2].ToUpperInvariant()
+            $productId = $Matches[2].ToUpperInvariant()
 
             [PSCustomObject]@{
                 Class        = $_.Class
                 FriendlyName = $_.FriendlyName
                 VID          = "0x$vid"
-                PID          = "0x$pid"
+                PID          = "0x$productId"
                 Status       = $_.Status
             }
         }
