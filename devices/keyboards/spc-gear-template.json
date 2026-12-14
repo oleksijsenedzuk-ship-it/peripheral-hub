@@ -22,22 +22,47 @@
     "status": "unverified",
     "adapter": null,
     "tested_hardware_revisions": [],
-    "notes": "USB-обнаружение подтверждено на тестовом экземпляре. Протокол RGB и управление клавишами Peripheral Hub не реализованы и не проверены. Не отправлять неизвестные Output/Feature Reports и не выполнять комбинации Fn для экспериментов.",
+    "notes": "USB-обнаружение SPG021 подтверждено на тестовом экземпляре. Публичные спецификации модели описывают 104 индивидуально подсвечиваемые RGB-клавиши, 10 настраиваемых режимов (5 заводских), профили и макросы. Это сведения о возможностях модели, а не описание HID-пакетов: протокол RGB/клавиш Peripheral Hub не реализован и не проверен. Не отправлять неизвестные Output/Feature Reports и не экспериментировать с макросами.",
     "sources": [
       "Локальная изолированная USB-инвентаризация, предоставленная владельцем, 2026-12-14",
       "Модель и код SPG021 подтверждены владельцем",
       "https://www.komputronik.pl/product/609646/spc-gear-gk540-magna-kailh-red-rgb.html",
+      "https://www.x-kom.pl/p/468793-klawiatura-przewodowa-spc-gear-gk540-magna-kailh-red-rgb.html",
+      "https://www.proline.pl/klawiatura-gamingowa-spc-gear-gk540-magna-kailh-red-rgb-spg021-p1374603",
       "https://www.x-kom.pl/p/468793-klawiatura-przewodowa-spc-gear-gk540-magna-kailh-red-rgb.html"
     ]
   },
   "capabilities": [
     {
-      "id": "lighting.rgb",
+      "id": "lighting.per-key-rgb",
       "type": "rgb_zones",
-      "label": "RGB-подсветка",
+      "label": "104 individual RGB keys / 10 lighting modes",
       "persistent": true,
       "metadata": {
-        "evidence": "model_specification",
+        "evidence": "retailer_product_specification",
+        "key_count": 104,
+        "customizable_modes": 10,
+        "factory_presets": 5,
+        "control_verified": false
+      }
+    },
+    {
+      "id": "keys.macros",
+      "type": "macros",
+      "label": "Macro profiles",
+      "persistent": true,
+      "metadata": {
+        "evidence": "retailer_product_specification",
+        "control_verified": false
+      }
+    },
+    {
+      "id": "keys.bindings",
+      "type": "key_bindings",
+      "label": "Programmable key assignments",
+      "persistent": true,
+      "metadata": {
+        "evidence": "retailer_product_specification",
         "control_verified": false
       }
     }

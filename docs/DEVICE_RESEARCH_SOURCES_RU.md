@@ -225,3 +225,18 @@ README проекта делает важную оговорку: только X
 - https://github.com/lucasbrito-wdt/attack-shark-configurator
 - https://github.com/lucasbrito-wdt/attack-shark-configurator/blob/main/crates/shark-core/src/platform/bk/registry.rs
 - https://github.com/lucasbrito-wdt/attack-shark-configurator/blob/main/docs/protocol/family-b.md
+
+
+## Дополнительные сведения SPC Gear GK540 Magna SPG021 — 14 декабря 2026
+
+По опубликованной спецификации SPC Gear GK540 Magna Kailh Red RGB (SPG021):
+- 104 индивидуально подсвечиваемые RGB-клавиши;
+- до 10 настраиваемых профилей/режимов подсветки (5 заводских пресетов и пользовательские настройки);
+- фирменное ПО описано как поддерживающее эффекты, интенсивность/скорость анимации, профили, назначение функций и макросы.
+
+Источники:
+- https://www.proline.pl/klawiatura-gamingowa-spc-gear-gk540-magna-kailh-red-rgb-spg021-p1374603
+- https://www.x-kom.pl/p/468793-klawiatura-przewodowa-spc-gear-gk540-magna-kailh-red-rgb.html
+- https://www.oleole.pl/klawiatury-komputerowe/spc-gear-gk540-magna-kailh-red-rgb.bhtml
+
+Эти страницы подтверждают заявленные пользовательские функции, но не USB HID protocol, report IDs или способ сохранения во внутреннюю память. В Peripheral Hub они внесены как metadata с `control_verified=false`. Не использовать профили других SPC Gear моделей или сторонние SignalRGB plugins как доказательство совместимости: у каждого контроллера и LED mapping могут быть собственные идентификаторы.
