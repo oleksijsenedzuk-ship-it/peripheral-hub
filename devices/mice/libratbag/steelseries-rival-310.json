@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "steelseries.rival-310",
+  "manufacturer": "SteelSeries",
+  "model": "Rival 310",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Upstream libratbag associates this model with the USB ID(s) listed below. This is a discovery candidate, not a local Peripheral Hub hardware test. Actual hardware revision, mode and possible shared-ID ambiguity must be checked before treating the match as exact."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x1038",
+        "pid": "0x1720",
+        "role": "USB HID ID from libratbag profile"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Source backend: steelseries. The upstream libratbag profile records 6 buttons, 2 LEDs, DPI range 100–12000 in steps of 100 and SteelSeries device version 2. Peripheral Hub has not ported or verified the protocol. No device writes are enabled in Peripheral Hub.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/master/data/devices/steelseries-rival-310.device",
+      "https://github.com/libratbag/libratbag/blob/master/README.md"
+    ]
+  },
+  "capabilities": []
+}

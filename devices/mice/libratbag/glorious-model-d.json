@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "glorious.model-d",
+  "manufacturer": "Glorious",
+  "model": "Model D",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Upstream libratbag associates this model with the USB ID(s) listed below. This is a discovery candidate, not a local Peripheral Hub hardware test. Actual hardware revision, mode and possible shared-ID ambiguity must be checked before treating the match as exact."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x258A",
+        "pid": "0x0033",
+        "role": "USB HID ID from libratbag profile"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Source backend: sinowealth. The upstream libratbag profile maps this ID to a Sinowealth backend and records the V102 firmware device name, six buttons, LED ordering and PMW3360 sensor as bookkeeping metadata. Peripheral Hub has not verified this firmware or protocol. No device writes are enabled in Peripheral Hub.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/master/data/devices/glorious-model-d.device",
+      "https://github.com/libratbag/libratbag/blob/master/README.md"
+    ]
+  },
+  "capabilities": []
+}

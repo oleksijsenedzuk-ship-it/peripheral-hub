@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "asus.rog-harpe-wireless",
+  "manufacturer": "ASUS",
+  "model": "ROG Harpe Wireless",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Upstream libratbag associates this model with the USB ID(s) listed below. This is a discovery candidate, not a local Peripheral Hub hardware test. Actual hardware revision, mode and possible shared-ID ambiguity must be checked before treating the match as exact."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x0B05",
+        "pid": "0x1A92",
+        "role": "USB HID ID from libratbag profile"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Source backend: asus. Upstream libratbag profile lists 5 profiles, 5 buttons, 1 LED, 4 DPI presets, wireless mode and DPI range 100–36000 in steps of 50. These are upstream profile metadata, not features implemented or tested by Peripheral Hub. No device writes are enabled in Peripheral Hub.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/master/data/devices/asus-rog-harpe-wireless.device",
+      "https://github.com/libratbag/libratbag/blob/master/README.md"
+    ]
+  },
+  "capabilities": []
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "logitech.g-pro-wireless",
+  "manufacturer": "Logitech",
+  "model": "G Pro Wireless",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Upstream libratbag associates this model with the USB ID(s) listed below. This is a discovery candidate, not a local Peripheral Hub hardware test. Actual hardware revision, mode and possible shared-ID ambiguity must be checked before treating the match as exact."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x046D",
+        "pid": "0x4079",
+        "role": "USB HID ID listed by libratbag"
+      },
+      {
+        "vid": "0x046D",
+        "pid": "0xC088",
+        "role": "USB HID ID listed by libratbag"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Source backend: hidpp20. The upstream libratbag profile lists both USB IDs and selects HID++ 2.0 with device index 1. The source does not establish a universal transport mapping for this catalogue entry. Peripheral Hub has not ported or verified HID++ control on Windows. No device writes are enabled in Peripheral Hub.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/master/data/devices/logitech-g-pro-wireless.device",
+      "https://github.com/libratbag/libratbag/blob/master/README.md"
+    ]
+  },
+  "capabilities": []
+}

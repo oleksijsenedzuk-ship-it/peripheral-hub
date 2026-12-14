@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "logitech.g305",
+  "manufacturer": "Logitech",
+  "model": "G305",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Upstream libratbag associates this model with the USB ID(s) listed below. This is a discovery candidate, not a local Peripheral Hub hardware test. Actual hardware revision, mode and possible shared-ID ambiguity must be checked before treating the match as exact."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x046D",
+        "pid": "0x4074",
+        "role": "USB HID ID from libratbag profile"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Source backend: hidpp20. The upstream libratbag profile associates USB 046D:4074 with G305 and selects HID++ 2.0. Peripheral Hub has not ported or verified HID++ control on Windows. No device writes are enabled in Peripheral Hub.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/master/data/devices/logitech-g305.device",
+      "https://github.com/libratbag/libratbag/blob/master/README.md"
+    ]
+  },
+  "capabilities": []
+}

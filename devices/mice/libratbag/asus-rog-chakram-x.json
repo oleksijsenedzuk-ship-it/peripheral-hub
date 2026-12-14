@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "asus.rog-chakram-x",
+  "manufacturer": "ASUS",
+  "model": "ROG Chakram X",
+  "category": "mouse",
+  "identification": {
+    "status": "candidate",
+    "notes": "Upstream libratbag associates this model with the USB ID(s) listed below. This is a discovery candidate, not a local Peripheral Hub hardware test. Actual hardware revision, mode and possible shared-ID ambiguity must be checked before treating the match as exact."
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": [
+      {
+        "vid": "0x0B05",
+        "pid": "0x1A18",
+        "role": "USB HID ID listed by libratbag"
+      },
+      {
+        "vid": "0x0B05",
+        "pid": "0x1A1A",
+        "role": "USB HID ID listed by libratbag"
+      }
+    ]
+  },
+  "protocol": {
+    "status": "unverified",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Source backend: asus. The upstream libratbag profile lists two USB IDs, 5 profiles, 14 buttons, 3 LEDs, 4 DPI presets, wireless mode and DPI range 100–36000 in steps of 100. These are upstream profile metadata, not features implemented or tested by Peripheral Hub. No device writes are enabled in Peripheral Hub.",
+    "sources": [
+      "https://github.com/libratbag/libratbag/blob/master/data/devices/asus-rog-chakram-x.device",
+      "https://github.com/libratbag/libratbag/blob/master/README.md"
+    ]
+  },
+  "capabilities": []
+}
