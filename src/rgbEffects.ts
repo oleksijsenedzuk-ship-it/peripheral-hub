@@ -65,6 +65,6 @@ export function effectLabel(effect: ExtendedRgbEffect, language: LanguageCode): 
   return EFFECT_LABELS[language]?.[effect] ?? EFFECT_LABELS.en![effect];
 }
 
-export function preferenceText(key: PreferenceKey, language: LanguageCode): string {
+export function preferenceText(language: LanguageCode, key: PreferenceKey): string {
   return PREFERENCE_LABELS[language]?.[key] ?? PREFERENCE_LABELS.en![key];
 }
