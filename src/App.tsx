@@ -6,7 +6,7 @@ import {
   Mouse, RefreshCw, Search, Settings2, ShieldCheck,
   Usb, Waves, X,
 } from "lucide-react";
-import { toCatalogItem, type CatalogItem } from "./deviceCatalog";
+import { toCatalogItems, type CatalogItem } from "./deviceCatalog";
 import type { Category, HidDevice } from "./types";
 
 const filters: { id: Category; label: string; icon: typeof Cpu }[] = [
@@ -16,6 +16,7 @@ const filters: { id: Category; label: string; icon: typeof Cpu }[] = [
   { id: "microphone", label: "Микрофоны", icon: Mic },
   { id: "headset", label: "Наушники", icon: AudioLines },
   { id: "wheel", label: "Игровые рули", icon: Gamepad2 },
+  { id: "other", label: "Другие устройства", icon: Usb },
 ];
 
 function categoryIcon(category: Category) {
@@ -47,7 +48,7 @@ export default function App() {
     setError(null);
     try {
       const found = await invoke<HidDevice[]>("list_hid_devices");
-      const next = found.map(toCatalogItem);
+      const next = toCatalogItems(found);
       setDevices(next);
       setSelectedKey((previous) => {
         if (previous && next.some((device) => deviceKey(device) === previous)) return previous;
@@ -65,7 +66,7 @@ export default function App() {
 
   const visible = useMemo(() => devices.filter((device) => {
     const matchesCategory = category === "all" || device.category === category;
-    const haystack = `${device.displayName} ${device.manufacturerName} ${hex(device.vendor_id)} ${hex(device.product_id)}`.toLowerCase();
+    const haystack = `${device.displayName} ${device.manufacturerName} ${hex(device.vendor_id)} ${hex(device.product_id)} ${device.interfaceNumbers.join(" ")}`.toLowerCase();
     return matchesCategory && haystack.includes(search.toLowerCase());
   }), [devices, category, search]);
 
@@ -123,19 +124,19 @@ export default function App() {
 
           {loading && devices.length === 0 ? <div className="empty-state"><LoaderCircle className="spin" size={30} /><strong>Ищем USB / HID устройства</strong><span>Считываем только дескрипторы. Команды записи не отправляются.</span></div>
           : visible.length === 0 ? <div className="empty-state"><Usb size={31} /><strong>{devices.length ? "Ничего не найдено" : "HID-устройства пока не обнаружены"}</strong><span>{devices.length ? "Измени запрос или категорию." : "Подключи периферию и нажми «Сканировать USB / HID»."}</span><button className="secondary-button" onClick={() => void scan()}><RefreshCw size={15} /> Повторить сканирование</button></div>
-          : <div className="device-grid">{visible.map((device) => {
-            const Icon = categoryIcon(device.category);
-            const active = deviceKey(device) === (selected ? deviceKey(selected) : selectedKey);
-            return <button key={deviceKey(device)} className={`device-card ${active ? "selected" : ""}`} onClick={() => setSelectedKey(deviceKey(device))}>
-              <div className="card-top"><span className="connected-label"><span className="tiny-dot" /> ОБНАРУЖЕНО</span><span className="card-ellipsis">···</span></div>
-              <div className="device-art"><div className="device-glow" /><Icon size={64} strokeWidth={1.15} /></div>
-              <div className="device-info"><div className="device-maker">{device.manufacturerName}</div><h3>{device.displayName}</h3><div className="device-meta"><span>{hex(device.vendor_id)}:{hex(device.product_id)}</span><span>Интерфейс {device.interface_number}</span></div></div>
-              <div className="card-footer"><span className="support-tag"><Waves size={13} /> HID обнаружен · протокол не проверен</span><ChevronRight size={17} /></div>
-            </button>;
-          })}</div>}
+          : <div className="device-groups">
+            {visible.filter((device) => device.support === "identified").length > 0 && <section className="device-group">
+              <div className="group-heading"><div><h3>Устройства с определённым названием</h3><p>Windows передала название производителя или модели. Это ещё не означает, что протокол управления поддерживается.</p></div><span>{visible.filter((device) => device.support === "identified").length} шт.</span></div>
+              <div className="device-grid">{visible.filter((device) => device.support === "identified").map((device) => renderDeviceCard(device, selected, selectedKey, setSelectedKey))}</div>
+            </section>}
+            {visible.filter((device) => device.support === "unknown").length > 0 && <section className="device-group other-group">
+              <div className="group-heading"><div><h3>Другие HID-устройства</h3><p>У этих интерфейсов нет понятного названия. Поиск по USB ID и заявка на добавление модели появятся в следующем этапе.</p></div><span>{visible.filter((device) => device.support === "unknown").length} шт.</span></div>
+              <div className="device-grid">{visible.filter((device) => device.support === "unknown").map((device) => renderDeviceCard(device, selected, selectedKey, setSelectedKey))}</div>
+            </section>}
+          </div>}
         </section>
 
-        {selected && <section className="details-panel"><div className="details-title"><div><div className="eyebrow">ВЫБРАННОЕ УСТРОЙСТВО</div><h2>{selected.displayName}</h2></div><span className="read-only-tag">РЕЖИМ ОБНАРУЖЕНИЯ</span></div><div className="details-grid"><div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selected.manufacturerName}</strong></div><div><span>USB VID</span><strong>{hex(selected.vendor_id)}</strong></div><div><span>USB PID</span><strong>{hex(selected.product_id)}</strong></div><div><span>USAGE PAGE / USAGE</span><strong>{selected.usage_page === null ? "—" : hex(selected.usage_page)} / {selected.usage === null ? "—" : hex(selected.usage)}</strong></div></div><div className="notice-row"><ShieldCheck size={16} /><span>Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются.</span></div></section>}
+        {selected && <section className="details-panel"><div className="details-title"><div><div className="eyebrow">ВЫБРАННОЕ УСТРОЙСТВО</div><h2>{selected.displayName}</h2></div><span className="read-only-tag">РЕЖИМ ОБНАРУЖЕНИЯ</span></div><div className="details-grid"><div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selected.manufacturerName}</strong></div><div><span>USB VID</span><strong>{hex(selected.vendor_id)}</strong></div><div><span>USB PID</span><strong>{hex(selected.product_id)}</strong></div><div><span>USAGE PAGE / USAGE</span><strong>{selected.usage_page === null ? "—" : hex(selected.usage_page)} / {selected.usage === null ? "—" : hex(selected.usage)}</strong></div><div><span>HID ИНТЕРФЕЙСЫ</span><strong>{selected.interfaceNumbers.join(", ")} ({selected.interfaceCount})</strong></div></div><div className="notice-row"><ShieldCheck size={16} /><span>Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются. HID-интерфейсы с одинаковыми USB ID и названиями объединяются; различение двух одинаковых физических устройств добавим отдельно.</span></div></section>}
 
         <footer className="page-footer"><span><ShieldCheck size={14} /> NO BACKGROUND SERVICE</span><span>ПРОТОКОЛЫ ВКЛЮЧАЮТСЯ ТОЛЬКО ПОСЛЕ ПРОВЕРКИ НА ЖЕЛЕЗЕ</span></footer>
       </main>
@@ -143,6 +144,22 @@ export default function App() {
   );
 }
 
-function deviceKey(device: HidDevice): string {
-  return `${device.vendor_id}:${device.product_id}:${device.interface_number}:${device.product ?? ""}`;
+function deviceKey(device: CatalogItem): string {
+  return device.identityKey;
+}
+
+function renderDeviceCard(
+  device: CatalogItem,
+  selected: CatalogItem | null,
+  selectedKey: string | null,
+  onSelect: (key: string) => void,
+) {
+  const Icon = categoryIcon(device.category);
+  const active = deviceKey(device) === (selected ? deviceKey(selected) : selectedKey);
+  return <button key={deviceKey(device)} className={`device-card ${active ? "selected" : ""}`} onClick={() => onSelect(deviceKey(device))}>
+    <div className="card-top"><span className="connected-label"><span className="tiny-dot" /> ОБНАРУЖЕНО</span><span className="card-ellipsis">···</span></div>
+    <div className="device-art"><div className="device-glow" /><Icon size={64} strokeWidth={1.15} /></div>
+    <div className="device-info"><div className="device-maker">{device.manufacturerName}</div><h3>{device.displayName}</h3><div className="device-meta"><span>{hex(device.vendor_id)}:{hex(device.product_id)}</span><span>{device.interfaceCount} HID-интерфейс(а)</span></div></div>
+    <div className="card-footer"><span className="support-tag"><Waves size={13} /> {device.support === "identified" ? "Название обнаружено · протокол не проверен" : "Неизвестное HID-устройство"}</span><ChevronRight size={17} /></div>
+  </button>;
 }

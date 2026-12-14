@@ -86,3 +86,10 @@ The QuadCast S profile included here is a **metadata/template entry only**. It d
 ## License
 
 MIT. Third-party protocol implementations may have different licenses. Review their licenses before copying or adapting code.
+
+
+## Product direction
+
+See [Product Vision](docs/PRODUCT_VISION_RU.md) and [Roadmap](docs/ROADMAP.md) for the agreed direction: local-first operation without mandatory accounts, optional cloud sync later, 3D device presentation, per-device capabilities, and a community-driven device catalog.
+
+A device name visible in Windows is not proof that Peripheral Hub supports its configuration protocol. Hardware writes stay disabled until a protocol adapter has been verified on the exact device and hardware revision.
