@@ -40,8 +40,13 @@ const KNOWN_USB_DEVICES: Record<string, KnownUsbDevice> = {
     category: "keyboard",
   },
   "1D57:212C": {
-    displayName: "Attack Shark G3 Pro — wired USB",
-    manufacturerName: "Attack Shark",
+    displayName: "Attack Shark-compatible mouse — wired interface",
+    manufacturerName: "Attack Shark family",
+    category: "mouse",
+  },
+  "1D57:FA60": {
+    displayName: "Attack Shark 2.4 GHz receiver — shared family ID",
+    manufacturerName: "Attack Shark family",
     category: "mouse",
   },
 };
