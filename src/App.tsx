@@ -179,11 +179,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (lightingActive && !isQuadCastSController) {
+    if (lightingActive && (!isQuadCastSController || viewMode !== "connected")) {
       void invoke("stop_quadcast_s_rgb_preview")
         .finally(() => setLightingActive(false));
     }
-  }, [selectedKey, lightingActive, isQuadCastSController]);
+  }, [selectedKey, lightingActive, isQuadCastSController, viewMode]);
 
   const candidateCount = DEVICE_CARTRIDGES.filter(
     (cartridge) => cartridge.identification.status === "candidate",
@@ -333,7 +333,7 @@ export default function App() {
               <button className="secondary-button" onClick={() => void stopQuadCastPreview()} disabled={!lightingActive || lightingBusy}>Остановить preview</button>
             </div>
             {lightingMessage && <p className={`control-message ${lightingActive ? "success" : ""}`}>{lightingMessage}</p>}
-            <p className="control-footnote">Важно: это первая экспериментальная реализация. На твоём экземпляре нужно проверить, что цвета меняются правильно и возвращаются в ожидаемое состояние после остановки. Команды сохранения, прошивки и настройки аудио не реализованы.</p>
+            <p className="control-footnote">Важно: это первая экспериментальная реализация. Перед тестом закрой HyperX NGENUITY, OpenRGB и другие программы управления микрофоном. На твоём экземпляре нужно проверить, что цвета меняются правильно и возвращаются в ожидаемое состояние после остановки. Команды сохранения, прошивки и настройки аудио не реализованы.</p>
           </div>}
         </section>}
 
