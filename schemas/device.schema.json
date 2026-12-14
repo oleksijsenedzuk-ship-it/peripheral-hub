@@ -4,13 +4,22 @@
   "title": "Peripheral Hub device cartridge",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "id", "manufacturer", "model", "category", "match", "protocol"],
+  "required": ["schema_version", "id", "manufacturer", "model", "category", "identification", "match", "protocol"],
   "properties": {
     "schema_version": { "const": 1 },
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,90}$" },
     "manufacturer": { "type": "string", "minLength": 1, "maxLength": 100 },
     "model": { "type": "string", "minLength": 1, "maxLength": 120 },
     "category": { "enum": ["mouse", "keyboard", "microphone", "headset", "wheel", "other"] },
+    "identification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "notes"],
+      "properties": {
+        "status": { "enum": ["sample_confirmed", "family_match", "candidate"] },
+        "notes": { "type": "string", "maxLength": 1200 }
+      }
+    },
     "assets": {
       "type": "object",
       "additionalProperties": false,
@@ -36,7 +45,8 @@
               "pid": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
               "interface_number": { "type": "integer", "minimum": -1, "maximum": 255 },
               "usage_page": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
-              "usage": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" }
+              "usage": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
+              "role": { "type": "string", "maxLength": 160 }
             }
           }
         }

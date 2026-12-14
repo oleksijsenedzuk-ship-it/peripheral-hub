@@ -4,20 +4,56 @@
   "manufacturer": "Attack Shark",
   "model": "G3 Pro",
   "category": "mouse",
+  "identification": {
+    "status": "family_match",
+    "notes": "G3 Pro — модель тестового экземпляра, подтверждённая владельцем. VID/PID 1D57:212C и 1D57:FA60 наблюдались отдельно в проводном и 2.4 GHz режимах, но относятся к семейству Attack Shark и не гарантируют точное определение G3 Pro на другом ПК."
+  },
   "match": {
     "transport": "usb_hid",
-    "usb_ids": []
+    "usb_ids": [
+      {
+        "vid": "0x1D57",
+        "pid": "0x212C",
+        "role": "Проводной HID-интерфейс мыши; ID семейства"
+      },
+      {
+        "vid": "0x1D57",
+        "pid": "0xFA60",
+        "role": "USB-приёмник 2.4 GHz; общий ID семейства Attack Shark"
+      }
+    ]
   },
   "protocol": {
-    "status": "template",
+    "status": "unverified",
     "adapter": null,
     "tested_hardware_revisions": [],
-    "notes": "Template only. Wired mouse and 2.4 GHz receiver may enumerate as different USB devices. Capture real identifiers before adding them.",
-    "sources": []
+    "notes": "Обнаружение обоих транспортов подтверждено изолированными тестами. Протокол настройки Peripheral Hub не реализован и не проверен. Не отправлять DPI/RGB/feature-report команды до изучения официального ПО и проверки на физическом экземпляре.",
+    "sources": [
+      "Локальные изолированные USB-инвентаризации, предоставленные владельцем, 2026-12-14 (wired и 2.4 GHz)",
+      "https://attackshark.com/products/attack-shark-g3-tri-mode-wireless-gaming-mouse-with-charge-dock-25000-dpi-ultra-lightweight",
+      "https://github.com/lucasbrito-wdt/attack-shark-configurator (проверять совместимость и лицензию; G3 PRO в проекте помечена как untested)"
+    ]
   },
   "capabilities": [
-    { "id": "sensor.dpi", "type": "dpi", "label": "DPI", "persistent": true },
-    { "id": "sensor.polling-rate", "type": "polling_rate", "label": "Polling rate", "persistent": true },
-    { "id": "buttons.bindings", "type": "key_bindings", "label": "Button bindings", "persistent": true }
+    {
+      "id": "sensor.dpi",
+      "type": "dpi",
+      "label": "DPI",
+      "persistent": true,
+      "metadata": {
+        "evidence": "manufacturer_specification",
+        "control_verified": false
+      }
+    },
+    {
+      "id": "sensor.polling-rate",
+      "type": "polling_rate",
+      "label": "Частота опроса",
+      "persistent": true,
+      "metadata": {
+        "evidence": "manufacturer_specification",
+        "control_verified": false
+      }
+    }
   ]
 }

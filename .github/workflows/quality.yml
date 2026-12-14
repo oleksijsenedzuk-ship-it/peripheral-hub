@@ -18,4 +18,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm run validate:catalog
       - run: npm run build

@@ -95,3 +95,14 @@ MIT. Third-party protocol implementations may have different licenses. Review th
 See [Product Vision](docs/PRODUCT_VISION_RU.md) and [Roadmap](docs/ROADMAP.md) for the agreed direction: local-first operation without mandatory accounts, optional cloud sync later, 3D device presentation, per-device capabilities, and a community-driven device catalog.
 
 A device name visible in Windows is not proof that Peripheral Hub supports its configuration protocol. Hardware writes stay disabled until a protocol adapter has been verified on the exact device and hardware revision.
+
+## Expanding the device catalog
+
+Device metadata is data-driven. Vite automatically loads JSON cartridges from `devices/**/*.json` at build time. Adding a device profile normally does not require editing `src/deviceCatalog.ts` or the HID scanner:
+
+1. Add a JSON cartridge under `devices/mice/`, `devices/keyboards/`, or `devices/microphones/`.
+2. Record observed USB IDs, the connection/interface role, evidence sources, and the identification confidence.
+3. Keep `protocol.status` as `unverified` until the protocol is tested on the exact hardware revision.
+4. Run `npm run validate:catalog` and `npm run build`.
+
+The identification status is separate from protocol status. A family-shared VID/PID must be labelled as a family match, not as an exact model match. Cartridges contain declarative metadata only; they cannot execute scripts or send USB/HID reports.

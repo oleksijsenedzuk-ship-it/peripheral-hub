@@ -1,67 +1,42 @@
-import type { Category, HidDevice } from "./types";
+import { matchDeviceCartridge } from "./deviceKnowledgeBase";
+import type { Category, DeviceCartridge, DeviceUsbMatch, HidDevice } from "./types";
 
 export type CatalogItem = HidDevice & {
   displayName: string;
   manufacturerName: string;
   category: Category;
-  /** A useful USB name or catalog match is not proof that its control protocol is supported. */
+  /** A useful Windows name or catalog match is not proof of protocol support. */
   support: "identified" | "unknown";
   interfaceNumbers: number[];
   interfaceCount: number;
   identityKey: string;
-};
-
-type KnownUsbDevice = {
-  displayName: string;
-  manufacturerName: string;
-  category: Category;
-};
-
-/**
- * Device identities confirmed from the isolated USB inventory for this project.
- * 03F0:028C is also listed by community QuadCast RGB tools as a supported
- * HP-branded QuadCast-family ID. This is identification only, not a protocol
- * implementation or a claim that writes have been hardware-tested.
- */
-const KNOWN_USB_DEVICES: Record<string, KnownUsbDevice> = {
-  "03F0:028C": {
-    displayName: "HyperX QuadCast S — HID / RGB interface",
-    manufacturerName: "HyperX",
-    category: "microphone",
-  },
-  "03F0:0294": {
-    displayName: "HyperX QuadCast S — audio / HID interface",
-    manufacturerName: "HyperX",
-    category: "microphone",
-  },
-  "0C45:8508": {
-    displayName: "SPC Gear GK540 Magna Kailh Red RGB (SPG021)",
-    manufacturerName: "SPC Gear",
-    category: "keyboard",
-  },
-  "1D57:212C": {
-    displayName: "Attack Shark-compatible mouse — wired interface",
-    manufacturerName: "Attack Shark family",
-    category: "mouse",
-  },
-  "1D57:FA60": {
-    displayName: "Attack Shark 2.4 GHz receiver — shared family ID",
-    manufacturerName: "Attack Shark family",
-    category: "mouse",
-  },
+  cartridge: DeviceCartridge | null;
+  matchedUsbId: DeviceUsbMatch | null;
 };
 
 function usbId(device: HidDevice): string {
-  return `${device.vendor_id.toString(16).padStart(4, "0")}${device.product_id.toString(16).padStart(4, "0")}`.toUpperCase()
+  return `${device.vendor_id.toString(16).padStart(4, "0")}${device.product_id.toString(16).padStart(4, "0")}`
+    .toUpperCase()
     .replace(/^([0-9A-F]{4})([0-9A-F]{4})$/, "$1:$2");
 }
 
 function classify(device: HidDevice): Category {
   const text = `${device.manufacturer ?? ""} ${device.product ?? ""}`.toLowerCase();
-  if (/quadcast|microphone|mic\b/.test(text)) return "microphone";
+  if (/quadcast|microphone|mic\\b/.test(text)) return "microphone";
   if (/keyboard|keypad|spc gear/.test(text)) return "keyboard";
   if (/mouse|attack shark|logitech|razer|steelseries/.test(text)) return "mouse";
   return "other";
+}
+
+function categoryLabel(category: Category): string {
+  switch (category) {
+    case "mouse": return "мышь";
+    case "keyboard": return "клавиатура";
+    case "microphone": return "микрофон";
+    case "headset": return "гарнитура";
+    case "wheel": return "руль";
+    default: return "устройство";
+  }
 }
 
 function hasUsefulName(value: string | null): boolean {
@@ -72,21 +47,28 @@ function hasUsefulName(value: string | null): boolean {
 
 /**
  * Merge repeated HID collections with identical USB descriptors into one card.
- * Known composite devices are grouped by VID/PID so their differing collection
- * strings do not create duplicate cards. Distinguishing two identical physical
- * units will require serial/parent USB-path support later.
+ * Different PIDs from one physical device remain separate until the Rust layer
+ * provides trustworthy parent-USB topology. Family-level IDs stay labelled
+ * as family matches instead of being presented as exact model identification.
  */
 export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
   const groups = new Map<string, CatalogItem>();
 
   for (const device of devices) {
-    const knownDevice = KNOWN_USB_DEVICES[usbId(device)];
-    const manufacturerName = knownDevice?.manufacturerName
+    const matched = matchDeviceCartridge(device);
+    const cartridge = matched?.cartridge ?? null;
+    const manufacturerName = cartridge?.manufacturer
       ?? device.manufacturer?.trim()
       ?? "Неизвестный производитель";
     const productName = device.product?.trim();
-    const identityKey = knownDevice
-      ? `${usbId(device)}:catalog`
+    const isFamilyMatch = cartridge?.identification.status === "family_match";
+    const displayName = cartridge
+      ? isFamilyMatch
+        ? `${cartridge.manufacturer} — ${categoryLabel(cartridge.category)} (семейство)`
+        : `${cartridge.manufacturer} ${cartridge.model}`
+      : productName || `${manufacturerName} HID device`;
+    const identityKey = cartridge
+      ? `${cartridge.id}:${usbId(device)}`
       : [
           device.vendor_id,
           device.product_id,
@@ -106,13 +88,17 @@ export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
 
     groups.set(identityKey, {
       ...device,
-      displayName: knownDevice?.displayName || productName || `${manufacturerName} HID device`,
+      displayName,
       manufacturerName,
-      category: knownDevice?.category ?? classify(device),
-      support: knownDevice || hasUsefulName(device.manufacturer) || hasUsefulName(device.product) ? "identified" : "unknown",
+      category: cartridge?.category ?? classify(device),
+      support: cartridge || hasUsefulName(device.manufacturer) || hasUsefulName(device.product)
+        ? "identified"
+        : "unknown",
       interfaceNumbers: [device.interface_number],
       interfaceCount: 1,
       identityKey,
+      cartridge,
+      matchedUsbId: matched?.usbMatch ?? null,
     });
   }
 
@@ -121,4 +107,24 @@ export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
     || a.manufacturerName.localeCompare(b.manufacturerName)
     || a.displayName.localeCompare(b.displayName)
   );
+}
+
+export function deviceIdentityLabel(item: CatalogItem): string {
+  switch (item.cartridge?.identification.status) {
+    case "sample_confirmed": return "Модель сопоставлена на тестовом экземпляре";
+    case "family_match": return "Совпадение семейства, не точной модели";
+    case "candidate": return "Предварительное совпадение";
+    default: return item.support === "identified"
+      ? "Название получено от Windows"
+      : "Модель не определена";
+  }
+}
+
+export function deviceProtocolLabel(item: CatalogItem): string {
+  switch (item.cartridge?.protocol.status) {
+    case "verified": return "Протокол проверен";
+    case "unverified": return "Протокол не проверен";
+    case "template": return "Только шаблон";
+    default: return "Профиль управления отсутствует";
+  }
 }

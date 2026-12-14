@@ -6,7 +6,7 @@ import {
   Mouse, RefreshCw, Search, Settings2, ShieldCheck,
   Usb, Waves, X,
 } from "lucide-react";
-import { toCatalogItems, type CatalogItem } from "./deviceCatalog";
+import { deviceIdentityLabel, deviceProtocolLabel, toCatalogItems, type CatalogItem } from "./deviceCatalog";
 import type { Category, HidDevice } from "./types";
 
 const filters: { id: Category; label: string; icon: typeof Cpu }[] = [
@@ -71,6 +71,11 @@ export default function App() {
   const selected = visible.find((device) => deviceKey(device) === selectedKey)
     ?? devices.find((device) => deviceKey(device) === selectedKey)
     ?? null;
+  const verifiedProtocolCount = new Set(
+    devices
+      .filter((device) => device.cartridge?.protocol.status === "verified")
+      .map((device) => device.cartridge?.id),
+  ).size;
 
   return (
     <div className="app-shell">
@@ -111,7 +116,7 @@ export default function App() {
 
         <section className="stats-row">
           <div className="stat-card"><div className="stat-icon violet"><Usb size={18} /></div><div><span>НАЙДЕНО HID</span><strong>{devices.length}</strong></div></div>
-          <div className="stat-card"><div className="stat-icon green"><Check size={18} /></div><div><span>ПРОТОКОЛЫ ПОДТВЕРЖДЕНЫ</span><strong>0</strong></div></div>
+          <div className="stat-card"><div className="stat-icon green"><Check size={18} /></div><div><span>ПРОТОКОЛЫ ПОДТВЕРЖДЕНЫ</span><strong>{verifiedProtocolCount}</strong></div></div>
           <div className="stat-card"><div className="stat-icon blue"><Activity size={18} /></div><div><span>ФОНОВЫЕ СЛУЖБЫ</span><strong>0</strong></div></div>
         </section>
 
@@ -134,7 +139,14 @@ export default function App() {
           </div>}
         </section>
 
-        {selected && <section className="details-panel"><div className="details-title"><div><div className="eyebrow">ВЫБРАННОЕ УСТРОЙСТВО</div><h2>{selected.displayName}</h2></div><span className="read-only-tag">РЕЖИМ ОБНАРУЖЕНИЯ</span></div><div className="details-grid"><div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selected.manufacturerName}</strong></div><div><span>USB VID</span><strong>{hex(selected.vendor_id)}</strong></div><div><span>USB PID</span><strong>{hex(selected.product_id)}</strong></div><div><span>USAGE PAGE / USAGE</span><strong>{selected.usage_page === null ? "—" : hex(selected.usage_page)} / {selected.usage === null ? "—" : hex(selected.usage)}</strong></div><div><span>HID ИНТЕРФЕЙСЫ</span><strong>{selected.interfaceNumbers.join(", ")} ({selected.interfaceCount})</strong></div></div><div className="notice-row"><ShieldCheck size={16} /><span>Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются. HID-интерфейсы с одинаковыми USB ID и названиями объединяются; различение двух одинаковых физических устройств добавим отдельно.</span></div></section>}
+        {selected && <section className="details-panel"><div className="details-title"><div><div className="eyebrow">ВЫБРАННОЕ УСТРОЙСТВО</div><h2>{selected.displayName}</h2></div><span className="read-only-tag">РЕЖИМ ОБНАРУЖЕНИЯ</span></div><div className="details-grid"><div><span>ПРОИЗВОДИТЕЛЬ</span><strong>{selected.manufacturerName}</strong></div><div><span>USB VID</span><strong>{hex(selected.vendor_id)}</strong></div><div><span>USB PID</span><strong>{hex(selected.product_id)}</strong></div><div><span>USAGE PAGE / USAGE</span><strong>{selected.usage_page === null ? "—" : hex(selected.usage_page)} / {selected.usage === null ? "—" : hex(selected.usage)}</strong></div><div><span>HID ИНТЕРФЕЙСЫ</span><strong>{selected.interfaceNumbers.join(", ")} ({selected.interfaceCount})</strong></div>
+          {selected.cartridge && <>
+            <div><span>КАРТОЧКА КАТАЛОГА</span><strong>{selected.cartridge.id}</strong></div>
+            <div><span>РОЛЬ USB</span><strong>{selected.matchedUsbId?.role ?? "Не указана"}</strong></div>
+            <div><span>ИДЕНТИФИКАЦИЯ</span><strong>{deviceIdentityLabel(selected)}</strong></div>
+            <div><span>СТАТУС ПРОТОКОЛА</span><strong>{deviceProtocolLabel(selected)}</strong></div>
+          </>}
+        </div><div className="notice-row"><ShieldCheck size={16} /><span>{selected.cartridge ? `${selected.cartridge.identification.notes} ${selected.cartridge.protocol.notes}` : "Безопасный режим: программа пока только читает HID-дескрипторы. Настройки устройства не изменяются. HID-интерфейсы с одинаковыми USB ID и названиями объединяются; различение двух одинаковых физических устройств добавим отдельно."}</span></div></section>}
 
         <footer className="page-footer"><span><ShieldCheck size={14} /> NO BACKGROUND SERVICE</span><span>ПРОТОКОЛЫ ВКЛЮЧАЮТСЯ ТОЛЬКО ПОСЛЕ ПРОВЕРКИ НА ЖЕЛЕЗЕ</span></footer>
       </main>
@@ -158,6 +170,6 @@ function renderDeviceCard(
     <div className="card-top"><span className="connected-label"><span className="tiny-dot" /> ОБНАРУЖЕНО</span><span className="card-ellipsis">···</span></div>
     <div className="device-art"><div className="device-glow" /><Icon size={64} strokeWidth={1.15} /></div>
     <div className="device-info"><div className="device-maker">{device.manufacturerName}</div><h3>{device.displayName}</h3><div className="device-meta"><span>{hex(device.vendor_id)}:{hex(device.product_id)}</span><span>{device.interfaceCount} HID-интерфейс(а)</span></div></div>
-    <div className="card-footer"><span className="support-tag"><Waves size={13} /> {device.support === "identified" ? "Название обнаружено · протокол не проверен" : "Неизвестное HID-устройство"}</span><ChevronRight size={17} /></div>
+    <div className="card-footer"><span className="support-tag"><Waves size={13} /> {device.cartridge ? `${deviceIdentityLabel(device)} · ${deviceProtocolLabel(device)}` : device.support === "identified" ? "Название обнаружено · протокол не проверен" : "Неизвестное HID-устройство"}</span><ChevronRight size={17} /></div>
   </button>;
 }

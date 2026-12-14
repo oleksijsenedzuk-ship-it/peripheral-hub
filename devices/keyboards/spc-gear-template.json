@@ -1,22 +1,45 @@
 {
   "schema_version": 1,
-  "id": "spc-gear.keyboard-template",
+  "id": "spc-gear.gk540-magna-spg021",
   "manufacturer": "SPC Gear",
-  "model": "Exact model to be identified",
+  "model": "GK540 Magna Kailh Red RGB (SPG021)",
   "category": "keyboard",
+  "identification": {
+    "status": "sample_confirmed",
+    "notes": "Точную модель SPG021 подтвердил владелец. VID/PID 0C45:8508 наблюдался в отдельной инвентаризации с одной подключённой клавиатурой. Это подтверждает тестовый экземпляр, но не доказывает глобальную уникальность PID для всех ревизий."
+  },
   "match": {
     "transport": "usb_hid",
-    "usb_ids": []
+    "usb_ids": [
+      {
+        "vid": "0x0C45",
+        "pid": "0x8508",
+        "role": "Составное USB/HID-устройство клавиатуры, наблюдавшееся в изолированном тесте"
+      }
+    ]
   },
   "protocol": {
-    "status": "template",
+    "status": "unverified",
     "adapter": null,
     "tested_hardware_revisions": [],
-    "notes": "SPC Gear has multiple keyboard models and controllers. Replace this template with the exact model and verified USB identifiers.",
-    "sources": []
+    "notes": "USB-обнаружение подтверждено на тестовом экземпляре. Протокол RGB и управление клавишами Peripheral Hub не реализованы и не проверены. Не отправлять неизвестные Output/Feature Reports и не выполнять комбинации Fn для экспериментов.",
+    "sources": [
+      "Локальная изолированная USB-инвентаризация, предоставленная владельцем, 2026-12-14",
+      "Модель и код SPG021 подтверждены владельцем",
+      "https://www.komputronik.pl/product/609646/spc-gear-gk540-magna-kailh-red-rgb.html",
+      "https://www.x-kom.pl/p/468793-klawiatura-przewodowa-spc-gear-gk540-magna-kailh-red-rgb.html"
+    ]
   },
   "capabilities": [
-    { "id": "lighting.rgb", "type": "rgb_zones", "label": "RGB lighting", "persistent": true },
-    { "id": "keys.macros", "type": "macros", "label": "Macros", "persistent": true }
+    {
+      "id": "lighting.rgb",
+      "type": "rgb_zones",
+      "label": "RGB-подсветка",
+      "persistent": true,
+      "metadata": {
+        "evidence": "model_specification",
+        "control_verified": false
+      }
+    }
   ]
 }

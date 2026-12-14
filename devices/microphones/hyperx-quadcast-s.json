@@ -8,29 +8,46 @@
     "thumbnail": "assets/hyperx-quadcast-s-thumb.webp",
     "hero": "assets/hyperx-quadcast-s.webp"
   },
+  "identification": {
+    "status": "sample_confirmed",
+    "notes": "Оба ID наблюдались в изолированном тесте с QuadCast S пользователя. 03F0:028C отмечен как HID-компонент; 03F0:0294 — компонент с Windows-именем HyperX QuadCast S. Точная роль каждого интерфейса и связь с RGB-контроллером не установлены."
+  },
   "match": {
     "transport": "usb_hid",
-    "usb_ids": []
+    "usb_ids": [
+      {
+        "vid": "0x03F0",
+        "pid": "0x028C",
+        "role": "HID-компонент, наблюдавшийся в изолированном тесте; роль RGB-контроллера не подтверждена"
+      },
+      {
+        "vid": "0x03F0",
+        "pid": "0x0294",
+        "role": "Компонент с Windows-именем HyperX QuadCast S; точная аудио/HID-функция не утверждается"
+      }
+    ]
   },
   "protocol": {
-    "status": "template",
+    "status": "unverified",
     "adapter": null,
     "tested_hardware_revisions": [],
-    "notes": "Metadata template only. Populate VID/PID and interface information from the physical microphone. Do not send feature reports until the exact protocol and hardware revision are verified.",
+    "notes": "USB-идентификаторы тестового экземпляра зафиксированы. Ни один из этих ID сам по себе не доказывает доступность RGB-записи. Не отправлять Feature Reports, пока не сопоставлены точная аппаратная ревизия, usage page, интерфейс и проверенный протокол.",
     "sources": [
-      "OpenRGB device support research (review upstream license before reusing code)",
-      "Local USBPcap capture to be added after hardware verification"
+      "Локальная изолированная USB-инвентаризация, предоставленная владельцем, 2026-12-14",
+      "https://github.com/j-muell/QuadcastRGB2S (справка по распознаванию; не копировать код без проверки лицензии)",
+      "https://github.com/htelsiz/nix-quadcast"
     ]
   },
   "capabilities": [
     {
       "id": "rgb.zones",
       "type": "rgb_zones",
-      "label": "RGB zones",
+      "label": "RGB-зоны",
       "persistent": true,
       "metadata": {
-        "zone_count": 2,
-        "verified": false
+        "evidence": "product_feature",
+        "control_verified": false,
+        "zone_count": 2
       }
     }
   ]
