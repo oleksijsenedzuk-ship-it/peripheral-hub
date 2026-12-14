@@ -270,12 +270,14 @@ export default function App() {
           <div className="notice-row"><ShieldCheck size={16} /><span>{selectedCartridge.identification.notes} {selectedCartridge.protocol.notes}</span></div>
           {selectedCartridge.capabilities.length > 0 && <div className="catalog-capabilities">
             <div className="eyebrow">ЗАЯВЛЕННЫЕ ВОЗМОЖНОСТИ</div>
-            <div className="device-meta">{selectedCartridge.capabilities.map((capability) => <span key={capability.id}>{capability.label} · {capability.persistent ? "сохраняется" : "неизвестно"}</span>)}</div>
+            <div className="device-meta">{selectedCartridge.capabilities.map((capability) => <span key={capability.id}>{capability.label} · {capability.metadata?.control_verified === true ? "управление проверено" : "управление не проверено"}</span>)}</div>
             <p>Наличие возможности в описании не означает, что Peripheral Hub умеет её менять.</p>
           </div>}
           <div className="catalog-sources">
             <div className="eyebrow">ИСТОЧНИКИ</div>
-            {selectedCartridge.protocol.sources.map((source) => <a href={source} target="_blank" rel="noreferrer" key={source}>{source}</a>)}
+            {selectedCartridge.protocol.sources.map((source) => /^https?:\/\//i.test(source)
+              ? <a href={source} target="_blank" rel="noreferrer" key={source}>{source}</a>
+              : <span className="catalog-source-note" key={source}>{source}</span>)}
           </div>
         </section>}
 

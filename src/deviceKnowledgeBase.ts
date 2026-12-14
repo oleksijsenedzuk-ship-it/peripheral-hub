@@ -24,17 +24,18 @@ export type DeviceCartridgeMatch = {
   usbMatch: DeviceUsbMatch;
 };
 
-function hexId(value: number): string {
-  return `0x${value.toString(16).padStart(4, "0").toUpperCase()}`;
+function normalizeUsbId(value: string | number): string {
+  const raw = typeof value === "number" ? value.toString(16) : value.replace(/^0x/i, "");
+  return raw.padStart(4, "0").toUpperCase();
 }
 
 export function matchDeviceCartridge(device: HidDevice): DeviceCartridgeMatch | null {
-  const vid = hexId(device.vendor_id);
-  const pid = hexId(device.product_id);
+  const vid = normalizeUsbId(device.vendor_id);
+  const pid = normalizeUsbId(device.product_id);
 
   for (const cartridge of DEVICE_CARTRIDGES) {
     for (const usbMatch of cartridge.match.usb_ids) {
-      if (usbMatch.vid.toUpperCase() !== vid || usbMatch.pid.toUpperCase() !== pid) {
+      if (normalizeUsbId(usbMatch.vid) !== vid || normalizeUsbId(usbMatch.pid) !== pid) {
         continue;
       }
 
