@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "spc-gear.keyboard-template",
+  "manufacturer": "SPC Gear",
+  "model": "Exact model to be identified",
+  "category": "keyboard",
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": []
+  },
+  "protocol": {
+    "status": "template",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "SPC Gear has multiple keyboard models and controllers. Replace this template with the exact model and verified USB identifiers.",
+    "sources": []
+  },
+  "capabilities": [
+    { "id": "lighting.rgb", "type": "rgb_zones", "label": "RGB lighting", "persistent": true },
+    { "id": "keys.macros", "type": "macros", "label": "Macros", "persistent": true }
+  ]
+}

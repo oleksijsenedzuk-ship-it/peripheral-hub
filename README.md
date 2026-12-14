@@ -1,0 +1,88 @@
+# Peripheral Hub
+
+**An open-source, lightweight control center for gaming peripherals.**
+
+Peripheral Hub is an early Windows-first Tauri 2 + React + Rust prototype. The current MVP focuses on safe HID discovery and the device-catalog foundation. It does **not** send configuration packets yet: device protocols must be reverse-engineered and hardware-verified before write operations are enabled.
+
+## Current status
+
+- [x] Tauri 2 desktop shell
+- [x] React / TypeScript UI
+- [x] Rust HID enumeration through `hidapi`
+- [x] Device categories and a searchable connected-device list
+- [x] Versioned JSON device-profile schema
+- [x] Initial QuadCast S profile template (USB IDs intentionally not asserted)
+- [x] Windows GitHub Actions build workflow
+- [ ] Verified HyperX QuadCast S RGB driver
+- [ ] Verified Attack Shark G3 Pro configuration driver
+- [ ] Verified SPC Gear keyboard driver
+- [ ] USB capture / protocol analyzer / profile generator
+
+## Requirements (Windows 10/11)
+
+1. Node.js LTS (includes npm).
+2. Rust stable via [rustup](https://rustup.rs/), with the MSVC toolchain.
+3. Microsoft C++ Build Tools, workload **Desktop development with C++**.
+4. WebView2 Runtime (normally already present on Windows 11).
+
+See the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/) before building.
+
+## Run in development
+
+Open PowerShell in this folder:
+
+```powershell
+npm install
+npm run tauri -- dev
+```
+
+This opens the native desktop window. The frontend dev server is local at `127.0.0.1:1420`.
+
+## Build a Windows installer
+
+```powershell
+npm run tauri -- build
+```
+
+The NSIS installer is generated under:
+
+```text
+src-tauri/target/release/bundle/nsis/
+```
+
+The raw executable is under `src-tauri/target/release/`. A packaged installer is preferable for distribution. A release build has not yet been hardware-tested on the author's machine.
+
+## GitHub Actions build
+
+The workflow at `.github/workflows/build-windows.yml` builds the Windows NSIS installer on every push to `main`, on pull requests, or manually from the Actions tab. It uploads the installer as a workflow artifact.
+
+## Project layout
+
+```text
+src/                         React UI
+src-tauri/src/               Rust + Tauri commands
+src-tauri/capabilities/      Tauri v2 permissions
+schemas/                     JSON Schema for device cartridges
+devices/                     Community device profiles
+tools/usb-sniffer/           Planned capture/analyzer tools
+docs/                        Architecture and contribution notes
+.github/workflows/           CI and Windows build
+```
+
+## Device profile safety
+
+A cartridge is declarative data, not executable code. Profiles must never run arbitrary commands, scripts, DLLs, or shell snippets. A profile marked `unverified` is display-only. Enabling writes requires a reviewed Rust protocol adapter, input validation, packet-length limits, and physical-device tests.
+
+The QuadCast S profile included here is a **metadata/template entry only**. It does not claim that a particular VID/PID or command sequence matches every hardware revision. Read the actual IDs from the target PC and record the hardware revision before implementing the adapter.
+
+## Design goals
+
+- No mandatory background service or startup agent.
+- Open HID handles only while the app is actively using the device; release them on close.
+- Do not claim zero FPS impact: measure CPU, memory, and USB activity instead.
+- Prefer standard HID APIs; use direct USB/libusb only when a device genuinely requires it.
+- Never write to unknown devices or send unverified packets.
+
+## License
+
+MIT. Third-party protocol implementations may have different licenses. Review their licenses before copying or adapting code.

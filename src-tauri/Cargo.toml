@@ -1,0 +1,14 @@
+[package]
+name = "peripheral-hub"
+version = "0.1.0"
+description = "A lightweight open-source control center for gaming peripherals"
+authors = ["Peripheral Hub contributors"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = [] }

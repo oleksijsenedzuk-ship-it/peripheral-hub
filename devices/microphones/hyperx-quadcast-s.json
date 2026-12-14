@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "hyperx.quadcast-s",
+  "manufacturer": "HyperX",
+  "model": "QuadCast S",
+  "category": "microphone",
+  "assets": {
+    "thumbnail": "assets/hyperx-quadcast-s-thumb.webp",
+    "hero": "assets/hyperx-quadcast-s.webp"
+  },
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": []
+  },
+  "protocol": {
+    "status": "template",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Metadata template only. Populate VID/PID and interface information from the physical microphone. Do not send feature reports until the exact protocol and hardware revision are verified.",
+    "sources": [
+      "OpenRGB device support research (review upstream license before reusing code)",
+      "Local USBPcap capture to be added after hardware verification"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "rgb.zones",
+      "type": "rgb_zones",
+      "label": "RGB zones",
+      "persistent": true,
+      "metadata": {
+        "zone_count": 2,
+        "verified": false
+      }
+    }
+  ]
+}

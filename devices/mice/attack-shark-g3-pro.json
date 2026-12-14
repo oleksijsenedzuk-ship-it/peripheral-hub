@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "attack-shark.g3-pro",
+  "manufacturer": "Attack Shark",
+  "model": "G3 Pro",
+  "category": "mouse",
+  "match": {
+    "transport": "usb_hid",
+    "usb_ids": []
+  },
+  "protocol": {
+    "status": "template",
+    "adapter": null,
+    "tested_hardware_revisions": [],
+    "notes": "Template only. Wired mouse and 2.4 GHz receiver may enumerate as different USB devices. Capture real identifiers before adding them.",
+    "sources": []
+  },
+  "capabilities": [
+    { "id": "sensor.dpi", "type": "dpi", "label": "DPI", "persistent": true },
+    { "id": "sensor.polling-rate", "type": "polling_rate", "label": "Polling rate", "persistent": true },
+    { "id": "buttons.bindings", "type": "key_bindings", "label": "Button bindings", "persistent": true }
+  ]
+}
