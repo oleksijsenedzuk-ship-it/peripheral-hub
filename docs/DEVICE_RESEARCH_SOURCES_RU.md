@@ -62,6 +62,10 @@
 - Если протокол другой, его придётся исследовать отдельно.
 - Репозиторий указывает лицензию MIT; перед переносом конкретного кода всё равно проверять лицензию файла и зависимостей.
 - Это архитектурный ориентир: общая оболочка и отдельные device-specific адаптеры. Сам libratbag не является готовым Windows-драйвером для Peripheral Hub.
+- В просмотренном upstream-каталоге находилось **124 файла .device**. Это именно профили устройств libratbag, а не 124 драйвера Peripheral Hub.
+- В первую curated-партию Peripheral Hub перенесены как кандидаты распознавания 12 моделей: Logitech G502 Hero, G Pro Wireless, G305, G Pro X Wireless Superlight, G502 X; ASUS ROG Harpe Wireless и ROG Chakram X; SteelSeries Rival 600 и Rival 310; Glorious Model O/O- и Model D; Roccat Kone EMP.
+- Их исходные USB ID и ссылки на конкретные upstream-файлы находятся в devices/mice/libratbag/.
+- Все эти карточки имеют identification.status=candidate и protocol.status=unverified. Это означает «есть upstream data-profile», а не «Peripheral Hub умеет управлять этой мышью».
 
 ### Piper — пример разделения интерфейса и backend
 
