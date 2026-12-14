@@ -1,9 +1,9 @@
-$ErrorActionPreference = "Stop"
-
 param(
     [ValidatePattern("^[a-zA-Z0-9_-]{1,30}$")]
     [string]$Label = "scan"
 )
+
+$ErrorActionPreference = "Stop"
 
 Write-Host ""
 Write-Host "Peripheral Hub - read-only USB inventory" -ForegroundColor Cyan
