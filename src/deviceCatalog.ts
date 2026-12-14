@@ -4,16 +4,46 @@ export type CatalogItem = HidDevice & {
   displayName: string;
   manufacturerName: string;
   category: Category;
-  /** A useful USB name is not proof that the configuration protocol is supported. */
+  /** A useful USB name or catalog match is not proof that its control protocol is supported. */
   support: "identified" | "unknown";
   interfaceNumbers: number[];
   interfaceCount: number;
   identityKey: string;
 };
 
+type KnownUsbDevice = {
+  displayName: string;
+  manufacturerName: string;
+  category: Category;
+};
+
+/**
+ * Device identities confirmed from the isolated USB inventory for this project.
+ * 03F0:028C is also listed by community QuadCast RGB tools as a supported
+ * HP-branded QuadCast-family ID. This is identification only, not a protocol
+ * implementation or a claim that writes have been hardware-tested.
+ */
+const KNOWN_USB_DEVICES: Record<string, KnownUsbDevice> = {
+  "03F0:028C": {
+    displayName: "HyperX QuadCast S — HID / RGB interface",
+    manufacturerName: "HyperX",
+    category: "microphone",
+  },
+  "03F0:0294": {
+    displayName: "HyperX QuadCast S — audio / HID interface",
+    manufacturerName: "HyperX",
+    category: "microphone",
+  },
+};
+
+function usbId(device: HidDevice): string {
+  return `${device.vendor_id.toString(16).padStart(4, "0")}${device.product_id.toString(16).padStart(4, "0")}`.toUpperCase()
+    .replace(/^([0-9A-F]{4})([0-9A-F]{4})$/, "$1:$2");
+}
+
 function classify(device: HidDevice): Category {
   const text = `${device.manufacturer ?? ""} ${device.product ?? ""}`.toLowerCase();
-  if (/quadcast|microphone|mic\b/.test(text)) return "microphone";
+  if (/quadcast|microphone|mic\\b/.test(text)) return "microphone";
   if (/keyboard|keypad|spc gear/.test(text)) return "keyboard";
   if (/mouse|attack shark|logitech|razer|steelseries/.test(text)) return "mouse";
   return "other";
@@ -27,21 +57,27 @@ function hasUsefulName(value: string | null): boolean {
 
 /**
  * Merge repeated HID collections with identical USB descriptors into one card.
- * Interface numbers are preserved in the details panel. Distinguishing two
- * identical physical units will require serial/parent USB-path support later.
+ * Known composite devices are grouped by VID/PID so their differing collection
+ * strings do not create duplicate cards. Distinguishing two identical physical
+ * units will require serial/parent USB-path support later.
  */
 export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
   const groups = new Map<string, CatalogItem>();
 
   for (const device of devices) {
-    const manufacturerName = device.manufacturer?.trim() || "Неизвестный производитель";
+    const knownDevice = KNOWN_USB_DEVICES[usbId(device)];
+    const manufacturerName = knownDevice?.manufacturerName
+      ?? device.manufacturer?.trim()
+      ?? "Неизвестный производитель";
     const productName = device.product?.trim();
-    const identityKey = [
-      device.vendor_id,
-      device.product_id,
-      (device.manufacturer ?? "").trim().toLowerCase(),
-      (device.product ?? "").trim().toLowerCase(),
-    ].join(":");
+    const identityKey = knownDevice
+      ? `${usbId(device)}:catalog`
+      : [
+          device.vendor_id,
+          device.product_id,
+          (device.manufacturer ?? "").trim().toLowerCase(),
+          (device.product ?? "").trim().toLowerCase(),
+        ].join(":");
     const existing = groups.get(identityKey);
 
     if (existing) {
@@ -55,10 +91,10 @@ export function toCatalogItems(devices: HidDevice[]): CatalogItem[] {
 
     groups.set(identityKey, {
       ...device,
-      displayName: productName || `${manufacturerName} HID device`,
+      displayName: knownDevice?.displayName || productName || `${manufacturerName} HID device`,
       manufacturerName,
-      category: classify(device),
-      support: hasUsefulName(device.manufacturer) || hasUsefulName(device.product) ? "identified" : "unknown",
+      category: knownDevice?.category ?? classify(device),
+      support: knownDevice || hasUsefulName(device.manufacturer) || hasUsefulName(device.product) ? "identified" : "unknown",
       interfaceNumbers: [device.interface_number],
       interfaceCount: 1,
       identityKey,
